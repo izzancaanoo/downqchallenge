@@ -257,7 +257,10 @@ const memo = new Map();
 async function cached(key, ttlMs, fn) {
   const hit = memo.get(key);
   if (hit && hit.until > Date.now()) return hit.value;
+  const epoch = idsEpoch;
   const value = await fn();
+  // No se recuerda un «no existe» (pudo ser una errata) ni lo pedido antes de cambiar de aplicación de Riot
+  if (value === null || epoch !== idsEpoch) return value;
   memo.set(key, { value, until: Date.now() + ttlMs });
   if (memo.size > 2000) memo.delete(memo.keys().next().value);
   return value;
@@ -269,8 +272,9 @@ async function getMatch(id) {
   if (!/^[A-Z0-9]+_\d+$/.test(id)) return null;
   const file = path.join(MATCH_DIR, id + ".json");
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
+  const epoch = idsEpoch;
   const m = await riot("/lol/match/v5/matches/" + encodeURIComponent(id));
-  if (m && m.info && m.info.gameEndTimestamp) {
+  if (m && m.info && m.info.gameEndTimestamp && epoch === idsEpoch) {
     fs.mkdirSync(MATCH_DIR, { recursive: true });
     fs.writeFileSync(file, JSON.stringify(m));
   }
@@ -287,6 +291,62 @@ async function resolvePuuid(riotId) {
   const acc = await resolveAccount(riotId);
   if (!acc) throw new Error("No existe la cuenta " + riotId);
   return acc.puuid;
+}
+
+/*
+ * Riot cifra los PUUID de forma distinta para cada aplicación: los guardados con la clave de desarrollo
+ * no sirven con la personal (responde 400). Cuando la clave cambia se prueba uno de los guardados y, si
+ * ya no vale, se olvidan todos (y las partidas en caché, que también los llevan) y se vuelven a pedir.
+ * El historial que da PRZPOINTS no depende de los PUUID, así que no se toca.
+ */
+let idsEpoch = 0; // sube cada vez que se olvidan: lo que se pidió antes se descarta
+let adopting = null;
+
+const keyPrint = key => crypto.createHash("sha256").update(key).digest("hex").slice(0, 16);
+
+function adoptKey() {
+  if (!adopting) adopting = doAdoptKey().finally(() => { adopting = null; });
+  return adopting;
+}
+
+async function doAdoptKey() {
+  while (RIOT_KEY && DB.huellaClave !== keyPrint(RIOT_KEY)) {
+    const key = RIOT_KEY;
+    const linked = DB.parejas.flatMap(p => p.jugadores).find(j => j.puuid);
+    let valid = false;
+    if (linked) {
+      await acquire();
+      const res = await fetch(RIOT_BASE + "/riot/account/v1/accounts/by-puuid/" + encodeURIComponent(linked.puuid), {
+        headers: { "X-Riot-Token": key }, signal: AbortSignal.timeout(15000)
+      });
+      if (res.status !== 400 && res.status !== 404 && !res.ok) throw new Error("Riot respondió " + res.status + " al comprobar las cuentas vinculadas");
+      valid = res.status !== 400;
+    }
+    if (key !== RIOT_KEY) continue; // se ha vuelto a cambiar la clave mientras tanto
+    if (!valid) {
+      idsEpoch++;
+      memo.clear();
+      fs.rmSync(MATCH_DIR, { recursive: true, force: true });
+      DB.parejas.forEach(p => p.jugadores.forEach(j => { j.puuid = null; }));
+      if (linked) console.log("La clave es de otra aplicación de Riot: se vuelven a vincular las cuentas.");
+    }
+    DB.huellaClave = keyPrint(key);
+    save();
+  }
+}
+
+// Vincula las cuentas que falten. Devuelve los errores, sin parar por uno
+async function relink() {
+  const errors = [];
+  for (const { id, riotId } of DB.parejas.flatMap(p => p.jugadores).filter(j => !j.puuid).map(j => ({ id: j.id, riotId: j.riotId }))) {
+    const epoch = idsEpoch;
+    try {
+      const puuid = await resolvePuuid(riotId);
+      const j = DB.parejas.flatMap(p => p.jugadores).find(x => x.id === id && x.riotId === riotId);
+      if (j && !j.puuid && epoch === idsEpoch) { j.puuid = puuid; save(); }
+    } catch (e) { errors.push(e.message); }
+  }
+  return errors;
 }
 
 async function matchIds(puuid, startSec, endSec) {
@@ -340,12 +400,16 @@ async function scanPair(snapshot, startSec, endSec) {
 }
 
 async function doSync() {
-  if (!RIOT_KEY) throw new Error("Falta RIOT_API_KEY en .env");
+  if (!RIOT_KEY) throw new Error("No hay clave de Riot");
+  await adoptKey();
+  const epoch = idsEpoch;
   const now = Date.now();
   const ini = Date.parse(DB.config.inicio), fin = Date.parse(DB.config.fin);
   if (now < ini) {
+    const fallos = await relink(); // que las cuentas estén listas para cuando empiece
+    if (epoch !== idsEpoch) return doSync();
     DB.sincronizado = new Date().toISOString();
-    DB.ultimoError = null;
+    DB.ultimoError = fallos.length ? fallos.join(" · ") : null;
     save();
     return { nuevas: 0, mensaje: "El reto todavía no ha empezado: no hay partidas que buscar." };
   }
@@ -357,6 +421,8 @@ async function doSync() {
     try { results.push({ id: p.id, found: await scanPair(p, startSec, endSec) }); }
     catch (e) { errors.push(p.nombre + ": " + e.message); }
   }
+
+  if (epoch !== idsEpoch) return doSync(); // se cambió de aplicación de Riot a mitad: lo encontrado ya no vale
 
   // Mezcla en el estado actual (puede haber cambiado mientras se consultaba Riot)
   const before = positions();
@@ -466,6 +532,7 @@ async function playerProfile(riotId, filtro, inicio) {
   if (!reg && !BUSCAR_CUALQUIERA) {
     throw Object.assign(new Error("Solo se puede buscar a los jugadores inscritos en el torneo."), { status: 404 });
   }
+  await adoptKey();
   let puuid = reg && reg.jugador.puuid;
   if (!puuid) {
     const acc = await resolveAccount(riotId);
@@ -688,6 +755,7 @@ async function readPairInput(body, existing) {
 
   const avisos = [];
   const jugadores = [];
+  const epoch = idsEpoch;
   for (const riotId of ids) {
     const prev = existing && existing.jugadores.find(j => j.riotId.toLowerCase() === riotId.toLowerCase());
     let puuid = prev ? prev.puuid : null;
@@ -700,6 +768,7 @@ async function readPairInput(body, existing) {
     }
     jugadores.push({ riotId, puuid: puuid || null });
   }
+  if (epoch !== idsEpoch) jugadores.forEach(j => { j.puuid = null; }); // se vinculan en la próxima búsqueda
   if (!RIOT_KEY) avisos.push("Sin clave de Riot: las cuentas se vincularán cuando configures RIOT_API_KEY.");
   return { nombre, jugadores, avisos };
 }
@@ -794,6 +863,9 @@ async function handleApi(req, res, pathname) {
     };
     DB.ultimoError = null;
     save();
+    // Si falla, se reintenta en cada búsqueda. La búsqueda vuelve a vincular las cuentas sin hacer esperar al panel
+    await adoptKey().catch(e => console.error("Cuentas vinculadas: " + e.message));
+    sync().catch(e => console.error("Sincronización fallida: " + e.message));
     startSyncLoop();
     return send(res, 200, { estado: adminView() });
   }
