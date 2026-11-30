@@ -2,6 +2,18 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var KEY = new URLSearchParams(location.hash.slice(1)).get("k") || "";
+  // Los dos del dúo usan el mismo enlace: este identificador distingue un OBS de otro, para que cada uno
+  // confirme lo que ha enseñado. Si no se puede guardar va vacío y el servidor usa uno común
+  var OBS = (function () {
+    try {
+      var id = localStorage.getItem("ddq-serf-obs");
+      if (!id) {
+        id = Array.from(crypto.getRandomValues(new Uint8Array(12)), function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+        localStorage.setItem("ddq-serf-obs", id);
+      }
+      return id;
+    } catch (e) { return ""; }
+  })();
   var queue = [];     // lanzamientos esperando su turno
   var current = null; // { ev, cancel, stopVoice } del que se está enseñando
   var shown = {};     // ya enseñados enteros en esta página
@@ -27,7 +39,7 @@
       }
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json().then(function (me) {
-        if (!greeted) status("SERF SHELLS conectado · " + me.nombre + " (" + me.pareja + ")", false, 6000);
+        if (!greeted) status("SERF SHELLS conectado · " + me.pareja + " (" + me.nombre + ")", false, 6000);
         greeted = true;
         listen();
       });
@@ -36,13 +48,17 @@
   function retry() { setTimeout(connect, 5000); }
 
   function listen() {
-    var es = new EventSource("api/serf/obs/eventos?k=" + encodeURIComponent(KEY));
+    var es = new EventSource("api/serf/obs/eventos?k=" + encodeURIComponent(KEY) + "&o=" + OBS);
     var on = function (type, fn) { es.addEventListener(type, function (e) { fn(JSON.parse(e.data)); }); };
     on("lanzamiento", enqueue);
     on("pendientes", renderPending);
     on("cancelado", function (d) {
       queue = queue.filter(function (ev) { return ev.id !== d.id; });
       if (current && current.ev.id === d.id) current.cancel();
+    });
+    on("para", function (d) {
+      queue.concat(current ? current.ev : []).forEach(function (ev) { if (ev.id === d.id) ev.para = d.para; });
+      if (current && current.ev.id === d.id) showWho(d.para);
     });
     on("silenciar", function (d) {
       queue.forEach(function (ev) { if (ev.id === d.id) ev.audio = false; });
@@ -56,7 +72,7 @@
 
   function post(id) {
     return fetch("api/serf/obs/visto", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k: KEY, id: id })
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k: KEY, o: OBS, id: id })
     });
   }
   // Confirma que se ha enseñado entero; si falla la red, insiste
@@ -65,13 +81,24 @@
       .catch(function () { setTimeout(function () { ack(id); }, 5000); });
   }
 
+  function showWho(para) { $("prizeWho").textContent = "Castigo para " + (para === "Los dos" ? "los dos" : para); }
+
+  // Panel fijo con los castigos activos del dúo. Los que acaban de llegar se resaltan un momento
+  var known = null;
   function renderPending(list) {
+    var el = function (tag, text) { var e = document.createElement(tag); e.textContent = text; return e; };
     $("pending").hidden = !list.length;
+    $("pending").classList.toggle("is-compact", list.length > 3); // con muchos, solo los nombres
+    $("pendingTitle").textContent = list.length === 1 ? "Castigo activo" : "Castigos activos";
     $("pendingList").replaceChildren.apply($("pendingList"), list.map(function (p) {
-      var li = document.createElement("li");
-      li.textContent = p.nombre;
+      var li = document.createElement("li"), top = li.appendChild(document.createElement("div"));
+      top.append(el("b", p.nombre), el("em", p.para));
+      if (p.detalle) li.append(el("p", p.detalle));
+      if (known && !known[p.id]) li.className = "is-new";
       return li;
     }));
+    known = {};
+    list.forEach(function (p) { known[p.id] = true; });
   }
 
   /* ---------- Sonidos, generados aquí mismo ---------- */
@@ -254,6 +281,7 @@
     $("from").textContent = ev.de;
     $("fromPair").textContent = "(" + ev.dePareja + ")";
     $("to").textContent = ev.a;
+    showWho(ev.para);
     $("prize").textContent = ev.castigo.nombre;
     $("prizeDetail").textContent = ev.castigo.detalle;
 

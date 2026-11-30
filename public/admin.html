@@ -133,14 +133,29 @@
       </div>
 
       <div class="card">
-        <h3>Saldo y enlaces de cada jugador</h3>
-        <p class="hint">A cada jugador solo tienes que mandarle su enlace personal: desde ahí también copia el de OBS. Son secretos. Si alguno se filtra, pulsa «Cambiar enlaces» y los anteriores dejarán de funcionar.</p>
+        <h3>Dúos</h3>
+        <p class="hint">Las conchas y el enlace de OBS son del dúo: los dos los comparten. El enlace personal es de cada jugador y desde él también se copia el de OBS. Son secretos: si alguno se filtra, cámbialo y el anterior dejará de funcionar.</p>
         <div id="sfPlayers"></div>
       </div>
 
+      <form class="card" id="sfGive">
+        <h3>Dar un castigo</h3>
+        <p class="hint">Sale al momento en el OBS del dúo, sin ruleta ni gastar conchas. Para quitarlo, usa «Quitar» junto al castigo de cada jugador.</p>
+        <div class="sf__give">
+          <label class="field"><span>Para</span><select name="para" required></select></label>
+          <label class="field"><span>Castigo</span><select name="castigo" required></select></label>
+        </div>
+        <div class="sf__give" id="sfCustom" hidden>
+          <label class="field"><span>Nombre</span><input name="nombre" maxlength="22"></label>
+          <label class="field"><span>Qué tiene que hacer</span><input name="detalle" maxlength="140"></label>
+        </div>
+        <div class="pair-form__actions"><button class="btn btn--gold btn--sm" type="submit">Dar castigo</button></div>
+        <p class="form-msg" role="alert"></p>
+      </form>
+
       <div class="card">
         <h3>Lanzamientos</h3>
-        <p class="hint">«Anular» devuelve la concha a quien la lanzó. Si está saliendo en OBS, se corta al momento; «Borrar audio» solo corta la voz.</p>
+        <p class="hint">«Terminar castigo» se lo quita a los dos. «Anular» además borra el lanzamiento y devuelve la concha al dúo que la lanzó. Si está saliendo en OBS, se corta al momento; «Borrar audio» solo corta la voz.</p>
         <ul class="sf__throws" id="sfThrows"></ul>
       </div>
 

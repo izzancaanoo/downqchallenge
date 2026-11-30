@@ -84,7 +84,7 @@
       return "<li><b>" + esc(c.nombre) + "</b><span>" + esc(c.detalle) + "</span></li>";
     }).join(""));
     Serf.setHTML($("feed"), info.lanzamientos.length ? info.lanzamientos.map(function (l) {
-      var result = l.castigo ? esc(l.castigo) + (l.cumplido ? ' <em class="ok">Cumplido</em>' : ' <em>Pendiente</em>') : "<em>Ruleta por salir</em>";
+      var result = l.castigo ? esc(l.castigo) + (l.activo ? " <em>Activo</em>" : ' <em class="ok">Terminado</em>') : "<em>Ruleta por salir</em>";
       return "<li><p><b>" + esc(l.de) + "</b> (" + esc(l.dePareja) + ") a <b>" + esc(l.a) + "</b></p><p>" + result + "</p><time>" + esc(Serf.date(l.fecha)) + "</time></li>";
     }).join("") : '<li class="serf__hint">Todavía no se ha lanzado ninguna.</li>');
   }
@@ -98,10 +98,15 @@
     $("meName").textContent = me.nombre;
     $("mePair").textContent = me.pareja.nombre + (me.companero ? " · con " + me.companero : "");
     $("meShells").textContent = me.shells;
-    $("meShellsLabel").textContent = me.shells === 1 ? "SERF SHELL" : "SERF SHELLS";
-    $("obsState").textContent = me.obsConectado ? "Conectado" : "Sin conectar";
-    $("obsState").classList.toggle("is-on", me.obsConectado);
-    $("obsTest").disabled = !me.obsConectado;
+    $("meShellsLabel").textContent = me.shells === 1 ? "SERF SHELL del dúo" : "SERF SHELLS del dúo";
+    $("obsState").textContent = !me.obsConectados ? "Sin conectar" : me.obsConectados === 1 ? "1 OBS conectado" : me.obsConectados + " OBS conectados";
+    $("obsState").classList.toggle("is-on", me.obsConectados > 0);
+    $("obsTest").disabled = !me.obsConectados;
+
+    $("actives").hidden = !me.activos.length;
+    Serf.setHTML($("activeList"), me.activos.map(function (a) {
+      return "<li><b>" + esc(a.nombre) + "</b> <em>" + esc(a.para) + "</em>" + (a.detalle ? "<p>" + esc(a.detalle) + "</p>" : "") + "</li>";
+    }).join(""));
 
     var prev = selected(), rivals = info.parejas.filter(function (p) { return p.id !== me.pareja.id; });
     Serf.setHTML($("targets"), rivals.length ? rivals.map(function (p) {
@@ -121,7 +126,7 @@
     b.disabled = sending || recording || !info.activo || me.shells < 1 || !t;
     b.textContent = sending ? "Lanzando…"
       : !info.activo ? "Lanzamientos pausados"
-      : me.shells < 1 ? "No te quedan SERF SHELLS"
+      : me.shells < 1 ? "A tu dúo no le quedan SERF SHELLS"
       : t ? "Lanzar a " + t.nombre : "Elige un dúo";
     $("recBtn").disabled = sending || recBusy;
     $("recDelete").disabled = sending;

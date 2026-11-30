@@ -916,13 +916,18 @@ async function handleApi(req, res, pathname) {
       const input = await readPairInput(await readBody(req), findPair(id));
       const p = findPair(id); // puede haberse borrado mientras se consultaba Riot
       p.nombre = input.nombre;
-      // Se conserva el saldo y los enlaces actuales de quien sigue en la pareja; quien entra nuevo
-      // empieza de cero, para que el anterior no pueda seguir usando sus enlaces
+      // Quien sigue en la pareja conserva su enlace y sus castigos. Quien entra nuevo estrena el suyo, y cambia el
+      // de OBS para que el jugador anterior deje de verlo. Las conchas son del dúo y no se tocan
+      const nuevos = [];
       p.jugadores = input.jugadores.map(j => {
         const prev = p.jugadores.find(x => x.riotId.toLowerCase() === j.riotId.toLowerCase());
-        if (!prev) input.avisos.push(j.riotId + " es nuevo en la pareja: tiene enlaces nuevos y 0 SERF SHELLS.");
+        if (!prev) nuevos.push(j.riotId);
         return Object.assign({}, prev, j);
       });
+      if (nuevos.length) {
+        serf.changeObsLink(p);
+        input.avisos.push("Jugadores nuevos: " + nuevos.join(" y ") + ". Mándales su enlace personal; el enlace de OBS del dúo también ha cambiado.");
+      }
       serf.sync();
       save();
       return send(res, 200, { avisos: input.avisos, estado: adminView() });

@@ -1,12 +1,16 @@
 /*
  * SERF SHELLS (lado servidor). Lo usa server.js; no se sirve a la web.
  *
- * - Cada jugador tiene un saldo de conchas (lo gestiona el admin) y dos claves secretas:
- *     claveJugador -> entra en serf-shells.html y lanza conchas
- *     claveObs     -> solo recibe avisos en obs.html (si se ve en directo, nadie puede lanzar con ella)
- * - El castigo lo sortea el servidor, así los dos OBS del dúo enseñan el mismo.
- * - Los avisos llegan por SSE. Cada uno sigue pendiente hasta que el OBS de ese jugador confirma
- *   que lo ha enseñado entero, así que no se pierde si OBS estaba cerrado.
+ * - Cada dúo comparte un saldo de conchas (lo gestiona el admin) y un enlace de OBS para los dos.
+ * - Claves secretas:
+ *     jugador.claveJugador -> entra en serf-shells.html y lanza conchas del saldo del dúo
+ *     pareja.clavesObs     -> solo reciben avisos en obs.html (si se ven en directo, nadie puede lanzar con ellas).
+ *                             Se reparte la primera; las demás son enlaces antiguos que siguen valiendo
+ * - El castigo lo sortea el servidor, así todos los OBS del dúo enseñan el mismo.
+ * - Los avisos llegan por SSE. Como los dos usan el mismo enlace, cada OBS manda un identificador propio y
+ *   confirma por separado que lo ha enseñado entero: si uno estaba cerrado, le sale al abrirlo.
+ * - Los castigos activos se guardan aparte (DB.serf.activos), cada uno con los jugadores que lo tienen. Los crea
+ *   la ruleta, para los dos, o el admin, para quien elija.
  */
 "use strict";
 const crypto = require("node:crypto");
@@ -15,7 +19,8 @@ const path = require("node:path");
 
 const MAX_SHELLS = 99;
 const MAX_CASTIGOS = 16;
-const MAX_STREAMS = 8; // conexiones de OBS abiertas a la vez por jugador
+const MAX_STREAMS = 12; // conexiones de OBS abiertas a la vez por dúo
+const MAX_ACTIVOS = 10; // castigos activos por dúo
 const AUDIO_RATE = 24000; // WAV mono de 16 bits a 24 kHz: lo genera la web y suena en cualquier OBS
 const AUDIO_SECONDS = 10;
 const AUDIO_MAX_BYTES = 44 + AUDIO_RATE * 2 * (AUDIO_SECONDS + 0.5);
@@ -51,19 +56,56 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       };
       changed = true;
     }
+    const s = DB.serf;
     for (const p of DB.parejas) {
       for (const j of p.jugadores) {
         if (!j.id) { j.id = crypto.randomUUID(); changed = true; }
-        if (!Number.isInteger(j.shells)) { j.shells = 0; changed = true; }
         if (!j.claveJugador) { j.claveJugador = newKey(); changed = true; }
-        if (!j.claveObs) { j.claveObs = newKey(); changed = true; }
+      }
+      // Antes el saldo y el enlace de OBS eran de cada jugador: se suman las conchas y valen los dos enlaces
+      if (!Number.isInteger(p.shells)) {
+        p.shells = Math.min(MAX_SHELLS, p.jugadores.reduce((n, j) => n + (j.shells || 0), 0));
+        changed = true;
+      }
+      if (!Array.isArray(p.clavesObs) || !p.clavesObs.length) {
+        p.clavesObs = p.jugadores.map(j => j.claveObs).filter(Boolean);
+        if (!p.clavesObs.length) p.clavesObs = [newKey()];
+        changed = true;
+      }
+      for (const j of p.jugadores) {
+        if ("shells" in j || "claveObs" in j) { delete j.shells; delete j.claveObs; changed = true; }
       }
     }
-    for (const c of [...streams]) {
-      const who = byKey("claveObs", c.clave);
-      if (!who || who.jugador.id !== c.jugador) { streams.delete(c); c.res.end(); }
+    if (!Array.isArray(s.activos)) {
+      s.activos = [];
+      for (const l of s.lanzamientos) {
+        if (Object.keys(l.vistos).length) l.vistos = { todos: Date.now() }; // antes se apuntaba por jugador, no por OBS
+        if (!l.cumplido) s.activos.push({ ...l.castigo, id: crypto.randomUUID(), fecha: l.fecha, pareja: l.a.id, jugadores: l.a.jugadores, lanzamiento: l.id });
+        delete l.cumplido;
+      }
+      changed = true;
     }
+    // Quien deja la pareja deja de tener sus castigos
+    const antes = JSON.stringify(s.activos);
+    s.activos = s.activos.filter(a => {
+      const pareja = pairOf(a.pareja);
+      a.jugadores = pareja ? a.jugadores.filter(id => pareja.jugadores.some(j => j.id === id)) : [];
+      return a.jugadores.length;
+    });
+    if (JSON.stringify(s.activos) !== antes) changed = true;
+
+    for (const c of [...streams]) {
+      const pareja = byObsKey(c.clave);
+      if (!pareja || pareja.id !== c.pareja) { streams.delete(c); c.res.end(); }
+    }
+    for (const p of DB.parejas) sendActive(p.id);
     return changed;
+  }
+
+  // Al salir alguien de la pareja: que no pueda seguir viendo y oyendo los avisos del dúo
+  function changeObsLink(pareja) {
+    pareja.clavesObs = [newKey()];
+    sync(); // desconecta los OBS que usaban el anterior
   }
 
   function find(test) {
@@ -73,7 +115,21 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     }
     return null;
   }
-  const byKey = (campo, clave) => (typeof clave === "string" && clave.length >= 32 ? find(j => j[campo] === clave) : null);
+  const pairOf = id => DB.parejas.find(p => p.id === id);
+  const isKey = clave => typeof clave === "string" && clave.length >= 32;
+  const byPlayerKey = clave => (isKey(clave) ? find(j => j.claveJugador === clave) : null);
+  const byObsKey = clave => (isKey(clave) ? DB.parejas.find(p => p.clavesObs.includes(clave)) : undefined);
+
+  function pairById(id) {
+    const p = pairOf(id);
+    if (!p) throw fail(404, "Ese dúo ya no existe");
+    return p;
+  }
+  function requireObs(clave) {
+    const p = byObsKey(clave);
+    if (!p) throw fail(403, "Enlace de OBS no válido");
+    return p;
+  }
 
   function playerById(id) {
     const who = find(j => j.id === id);
@@ -86,7 +142,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     return l;
   }
   function requirePlayer(req) {
-    const who = byKey("claveJugador", (req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
+    const who = byPlayerKey((req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
     if (!who) throw fail(401, "Este enlace ya no es válido. Pide uno nuevo al organizador.");
     return who;
   }
@@ -94,29 +150,48 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
 
   /* ---------------------------------------------------- avisos a los OBS */
 
-  const streams = new Set(); // { jugador, clave, res }
+  const streams = new Set(); // { pareja, clave, obs, res }
 
-  function emit(jugadorId, tipo, datos) {
-    const msg = "event: " + tipo + "\ndata: " + JSON.stringify(datos) + "\n\n";
-    for (const c of streams) if (c.jugador === jugadorId) c.res.write(msg);
+  function emitTo(client, tipo, datos) {
+    client.res.write("event: " + tipo + "\ndata: " + JSON.stringify(datos) + "\n\n");
   }
-  const connected = id => [...streams].some(c => c.jugador === id);
+  const clients = parejaId => [...streams].filter(c => c.pareja === parejaId);
+  const emit = (parejaId, tipo, datos) => clients(parejaId).forEach(c => emitTo(c, tipo, datos));
+  const connected = parejaId => new Set(clients(parejaId).map(c => c.obs)).size;
+
+  // Identificador de cada OBS. Sin él (OBS sin almacenamiento o página antigua) se comparte uno común
+  const obsId = v => (/^[A-Za-z0-9_-]{8,64}$/.test(String(v || "")) ? String(v) : "comun");
+  const seen = (l, obs) => Boolean(l.vistos.todos || l.vistos[obs]);
+
+  const activeOf = l => DB.serf.activos.find(a => a.lanzamiento === l.id);
+
+  function whoHas(a) {
+    const pareja = pairOf(a.pareja);
+    if (!pareja || a.jugadores.length === pareja.jugadores.length) return "Los dos";
+    return pareja.jugadores.filter(j => a.jugadores.includes(j.id)).map(j => shortName(j.riotId)).join(" y ");
+  }
+  const activeView = a => ({ id: a.id, nombre: a.nombre, detalle: a.detalle, para: whoHas(a) });
 
   function obsEvent(l) {
+    const a = activeOf(l);
     return {
       id: l.id, de: l.de.nombre, dePareja: l.de.pareja, a: l.a.pareja,
       opciones: l.opciones, indice: l.indice, giro: l.giro,
-      castigo: l.castigo, audio: Boolean(l.audio)
+      castigo: l.castigo, para: a ? whoHas(a) : "Los dos", audio: Boolean(l.audio)
     };
   }
-  // Castigos que ese jugador ya ha visto en la ruleta y aún no se han cumplido
-  function badges(jugadorId) {
-    return DB.serf.lanzamientos
-      .filter(l => !l.cumplido && l.vistos[jugadorId])
-      .map(l => ({ id: l.id, nombre: l.castigo.nombre }));
+
+  // Castigos activos del dúo que se pueden enseñar. Los de la ruleta, solo cuando ya ha salido:
+  // en ese OBS o, si no se indica ninguno, en cualquiera
+  function activeFor(parejaId, obs) {
+    return DB.serf.activos.filter(a => {
+      if (a.pareja !== parejaId) return false;
+      const l = a.lanzamiento && DB.serf.lanzamientos.find(x => x.id === a.lanzamiento);
+      return !l || (obs ? seen(l, obs) : Object.keys(l.vistos).length > 0);
+    }).map(activeView);
   }
-  function sendBadges(l) {
-    for (const id of l.a.jugadores) emit(id, "pendientes", badges(id));
+  function sendActive(parejaId) {
+    for (const c of clients(parejaId)) emitTo(c, "pendientes", activeFor(parejaId, c.obs));
   }
 
   // Mantiene vivas las conexiones a través de proxies
@@ -146,8 +221,8 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
 
   function sendAudio(req, res, id, clave) {
     const l = throwById(id);
-    const who = byKey("claveObs", clave);
-    if (!isAdmin(req) && !(who && l.a.jugadores.includes(who.jugador.id))) throw fail(403, "Sin permiso");
+    const pareja = byObsKey(clave);
+    if (!isAdmin(req) && !(pareja && pareja.id === l.a.id)) throw fail(403, "Sin permiso");
     let buf = null;
     if (l.audio) { try { buf = fs.readFileSync(audioFile(l)); } catch {} }
     if (!buf) throw fail(404, "Este lanzamiento no tiene audio");
@@ -167,9 +242,9 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       castigos: s.castigos.map(c => ({ nombre: c.nombre, detalle: c.detalle })),
       parejas: DB.parejas.map(p => ({ id: p.id, nombre: p.nombre, jugadores: p.jugadores.map(j => shortName(j.riotId)) })),
       lanzamientos: s.lanzamientos.slice(-15).reverse().map(l => ({
-        id: l.id, fecha: l.fecha, de: l.de.nombre, dePareja: l.de.pareja, a: l.a.pareja, cumplido: l.cumplido,
+        id: l.id, fecha: l.fecha, de: l.de.nombre, dePareja: l.de.pareja, a: l.a.pareja, activo: Boolean(activeOf(l)),
         // Sin destripes: el castigo no es público hasta que ha salido en algún OBS
-        castigo: l.cumplido || Object.keys(l.vistos).length ? l.castigo.nombre : null
+        castigo: !activeOf(l) || Object.keys(l.vistos).length ? l.castigo.nombre : null
       }))
     };
   }
@@ -179,7 +254,8 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     return {
       nombre: shortName(jugador.riotId), pareja: { id: pareja.id, nombre: pareja.nombre },
       companero: otro ? shortName(otro.riotId) : null,
-      shells: jugador.shells, claveObs: jugador.claveObs, obsConectado: connected(jugador.id)
+      shells: pareja.shells, claveObs: pareja.clavesObs[0], obsConectados: connected(pareja.id),
+      activos: activeFor(pareja.id)
     };
   }
 
@@ -188,16 +264,16 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     return {
       activo: s.activo, audio: s.audio, castigos: s.castigos, maxCastigos: MAX_CASTIGOS,
       parejas: DB.parejas.map(p => ({
-        id: p.id, nombre: p.nombre,
+        id: p.id, nombre: p.nombre, shells: p.shells, claveObs: p.clavesObs[0], obsConectados: connected(p.id),
         jugadores: p.jugadores.map(j => ({
-          id: j.id, riotId: j.riotId, shells: j.shells,
-          claveJugador: j.claveJugador, claveObs: j.claveObs, obsConectado: connected(j.id)
+          id: j.id, riotId: j.riotId, claveJugador: j.claveJugador,
+          castigos: s.activos.filter(a => a.jugadores.includes(j.id)).map(a => ({ ...activeView(a), ruleta: Boolean(a.lanzamiento) }))
         }))
       })),
       lanzamientos: s.lanzamientos.slice(-50).reverse().map(l => ({
         id: l.id, fecha: l.fecha, de: l.de.nombre, dePareja: l.de.pareja, a: l.a.pareja,
-        castigo: l.castigo, audio: l.audio, cumplido: l.cumplido,
-        vistos: l.a.jugadores.filter(id => l.vistos[id]).length, total: l.a.jugadores.length
+        castigo: l.castigo, audio: l.audio, activo: Boolean(activeOf(l)),
+        vistos: Object.keys(l.vistos).length
       }))
     };
   }
@@ -218,7 +294,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     if (repetido) return send(res, 200, { id: repetido.id, yo: playerView({ pareja, jugador }) });
 
     if (!s.activo) throw fail(409, "Los lanzamientos están pausados ahora mismo.");
-    if (jugador.shells < 1) throw fail(409, "No te quedan SERF SHELLS.");
+    if (pareja.shells < 1) throw fail(409, "A tu dúo no le quedan SERF SHELLS.");
     const target = DB.parejas.find(p => p.id === body.objetivo);
     if (!target) throw badRequest("Elige a qué dúo se la lanzas");
     if (target.id === pareja.id) throw badRequest("No puedes lanzársela a tu propio dúo");
@@ -228,62 +304,72 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     const indice = crypto.randomInt(s.castigos.length);
     const l = {
       id: crypto.randomUUID(), intento: body.intento, fecha: Date.now(),
-      de: { jugador: jugador.id, nombre: shortName(jugador.riotId), pareja: pareja.nombre },
-      a: { id: target.id, pareja: target.nombre, jugadores: target.jugadores.map(j => j.id) },
+      de: { jugador: jugador.id, nombre: shortName(jugador.riotId), pareja: pareja.nombre, parejaId: pareja.id },
+      a: { id: target.id, pareja: target.nombre },
       opciones: s.castigos.map(c => c.nombre), indice, giro: crypto.randomInt(1000) / 1000,
       castigo: { nombre: s.castigos[indice].nombre, detalle: s.castigos[indice].detalle },
-      audio: Boolean(wav), vistos: {}, cumplido: false
+      audio: Boolean(wav), vistos: {}
     };
     if (wav) {
       fs.mkdirSync(audioDir, { recursive: true });
       fs.writeFileSync(audioFile(l), wav);
     }
-    jugador.shells--;
+    pareja.shells--;
     s.lanzamientos.push(l);
+    activate(target, target.jugadores.map(j => j.id), l.castigo, l.id);
     save();
-    for (const id of l.a.jugadores) emit(id, "lanzamiento", obsEvent(l));
+    emit(target.id, "lanzamiento", obsEvent(l));
     return send(res, 201, { id: l.id, yo: playerView({ pareja, jugador }) });
   }
 
+  function activate(pareja, jugadores, castigo, lanzamiento) {
+    DB.serf.activos.push({
+      id: crypto.randomUUID(), fecha: Date.now(), pareja: pareja.id, jugadores,
+      nombre: castigo.nombre, detalle: castigo.detalle, lanzamiento: lanzamiento || null
+    });
+  }
+
+  // Deja de estar activo y, si su animación estaba saliendo o por salir en algún OBS, se corta
+  function deactivate(a) {
+    DB.serf.activos = DB.serf.activos.filter(x => x !== a);
+    if (a.lanzamiento) emit(a.pareja, "cancelado", { id: a.lanzamiento });
+    sendActive(a.pareja);
+  }
+
   // Aviso de prueba: ni gasta conchas ni se guarda
-  function testObs(jugador) {
-    if (!connected(jugador.id)) throw fail(409, "Su OBS no está conectado. Añade el enlace como «Navegador» en OBS y vuelve a probar.");
+  function testObs(pareja) {
+    if (!connected(pareja.id)) throw fail(409, "No hay ningún OBS conectado. Añade el enlace del dúo como «Navegador» en OBS y vuelve a probar.");
     const s = DB.serf, indice = crypto.randomInt(s.castigos.length);
-    emit(jugador.id, "lanzamiento", {
-      id: "prueba-" + crypto.randomUUID(), prueba: true, de: "Prueba", dePareja: "el organizador", a: "tu dúo",
-      opciones: s.castigos.map(c => c.nombre), indice, giro: 0.5,
+    emit(pareja.id, "lanzamiento", {
+      id: "prueba-" + crypto.randomUUID(), prueba: true, de: "Prueba", dePareja: "el organizador", a: pareja.nombre,
+      opciones: s.castigos.map(c => c.nombre), indice, giro: 0.5, para: "Los dos",
       castigo: { nombre: s.castigos[indice].nombre, detalle: s.castigos[indice].detalle }, audio: false
     });
   }
 
-  function openStream(req, res, clave) {
-    const who = byKey("claveObs", clave);
-    if (!who) throw fail(403, "Enlace de OBS no válido");
-    const { jugador } = who;
+  function openStream(req, res, clave, obs) {
+    const pareja = requireObs(clave);
     // Si hay demasiadas se cierra la más antigua: algunos proxies (Live Server) dejan conexiones muertas al recargar
-    const abiertas = [...streams].filter(c => c.jugador === jugador.id);
+    const abiertas = clients(pareja.id);
     if (abiertas.length >= MAX_STREAMS) { streams.delete(abiertas[0]); abiertas[0].res.end(); }
     res.writeHead(200, {
       "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store",
       Connection: "keep-alive", "X-Accel-Buffering": "no"
     });
-    const client = { jugador: jugador.id, clave, res };
+    const client = { pareja: pareja.id, clave, obs, res };
     streams.add(client);
     res.on("close", () => streams.delete(client));
     res.on("error", () => streams.delete(client));
     res.write("retry: 3000\n\n");
-    emitTo(client, "pendientes", badges(jugador.id));
+    emitTo(client, "pendientes", activeFor(pareja.id, obs));
     DB.serf.lanzamientos
-      .filter(l => !l.cumplido && l.a.jugadores.includes(jugador.id) && !l.vistos[jugador.id])
+      .filter(l => l.a.id === pareja.id && activeOf(l) && !seen(l, obs))
       .forEach(l => emitTo(client, "lanzamiento", obsEvent(l)));
-  }
-  function emitTo(client, tipo, datos) {
-    client.res.write("event: " + tipo + "\ndata: " + JSON.stringify(datos) + "\n\n");
   }
 
   /* --------------------------------------------------------- rutas web */
 
-  const lastTest = new Map(); // jugador -> último aviso de prueba
+  const lastTest = new Map(); // pareja -> último aviso de prueba
 
   async function handlePublic(req, res, pathname) {
     const route = req.method + " " + pathname.slice("/api/serf/".length);
@@ -294,30 +380,28 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     if (route === "POST lanzar") return launch(req, res);
 
     if (route === "POST probar") {
-      const { jugador } = requirePlayer(req);
-      if (Date.now() - (lastTest.get(jugador.id) || 0) < 5000) throw fail(429, "Espera unos segundos antes de volver a probar.");
-      testObs(jugador);
-      lastTest.set(jugador.id, Date.now());
+      const { pareja } = requirePlayer(req);
+      if (Date.now() - (lastTest.get(pareja.id) || 0) < 5000) throw fail(429, "Espera unos segundos antes de volver a probar.");
+      testObs(pareja);
+      lastTest.set(pareja.id, Date.now());
       return send(res, 200, { ok: true });
     }
 
     if (route === "GET obs") {
-      const who = byKey("claveObs", query.get("k"));
-      if (!who) throw fail(403, "Enlace de OBS no válido");
-      return send(res, 200, { nombre: shortName(who.jugador.riotId), pareja: who.pareja.nombre });
+      const pareja = requireObs(query.get("k"));
+      return send(res, 200, { pareja: pareja.nombre, nombre: pareja.jugadores.map(j => shortName(j.riotId)).join(" y ") });
     }
-    if (route === "GET obs/eventos") return openStream(req, res, query.get("k"));
+    if (route === "GET obs/eventos") return openStream(req, res, query.get("k"), obsId(query.get("o")));
     if (route === "POST obs/visto") {
       const body = await readBody(req);
-      const who = byKey("claveObs", body.k);
-      if (!who) throw fail(403, "Enlace de OBS no válido");
-      const l = throwById(body.id);
-      if (!l.a.jugadores.includes(who.jugador.id)) throw fail(403, "Sin permiso");
-      if (!l.vistos[who.jugador.id]) {
-        l.vistos[who.jugador.id] = Date.now();
+      const pareja = requireObs(body.k);
+      const l = throwById(body.id), obs = obsId(body.o);
+      if (l.a.id !== pareja.id) throw fail(403, "Sin permiso");
+      if (!seen(l, obs) && Object.keys(l.vistos).length < 30) {
+        l.vistos[obs] = Date.now();
         save();
       }
-      emit(who.jugador.id, "pendientes", badges(who.jugador.id));
+      sendActive(pareja.id);
       return send(res, 200, { ok: true });
     }
 
@@ -355,51 +439,82 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       return done();
     }
 
-    if (what === "jugadores" && id && method === "POST") {
-      const { jugador } = playerById(id);
+    if (what === "parejas" && id && method === "POST") {
+      const pareja = pairById(id);
       if (sub === "shells") {
         // Se suma o resta sobre el saldo real: no pisa un lanzamiento hecho mientras tanto
         if (!Number.isInteger(body.cambio) || Math.abs(body.cambio) > MAX_SHELLS) throw badRequest("Cantidad no válida");
-        jugador.shells = Math.max(0, Math.min(MAX_SHELLS, jugador.shells + body.cambio));
+        pareja.shells = Math.max(0, Math.min(MAX_SHELLS, pareja.shells + body.cambio));
         return done();
       }
-      if (sub === "enlaces") {
-        jugador.claveJugador = newKey();
-        jugador.claveObs = newKey();
-        sync(); // desconecta el OBS que usaba el enlace anterior
+      if (sub === "enlace-obs") {
+        changeObsLink(pareja);
         return done();
       }
       if (sub === "probar") {
-        testObs(jugador);
+        testObs(pareja);
         return send(res, 200, adminView());
       }
     }
 
+    if (what === "jugadores" && id && sub === "enlace" && method === "POST") {
+      const { pareja, jugador } = playerById(id);
+      jugador.claveJugador = newKey();
+      changeObsLink(pareja); // con el enlace personal anterior se podía copiar el de OBS
+      return done();
+    }
+
+    // Dar un castigo a un jugador o a los dos
+    if (what === "activos" && !id && method === "POST") {
+      const pareja = pairById(body.pareja);
+      const jugadores = body.jugador ? [body.jugador] : pareja.jugadores.map(j => j.id);
+      if (!jugadores.every(x => pareja.jugadores.some(j => j.id === x))) throw badRequest("Ese jugador no es de ese dúo");
+      const nombre = String(body.nombre || "").trim().slice(0, 22), detalle = String(body.detalle || "").trim().slice(0, 140);
+      if (!nombre) throw badRequest("El castigo necesita un nombre");
+      if (s.activos.filter(a => a.pareja === pareja.id).length >= MAX_ACTIVOS) throw fail(409, "Ese dúo ya tiene " + MAX_ACTIVOS + " castigos activos. Quita alguno antes.");
+      activate(pareja, jugadores, { nombre, detalle });
+      sendActive(pareja.id);
+      return done();
+    }
+
+    // Quitárselo a un jugador. Si era el único que lo tenía, deja de estar activo
+    if (what === "activos" && id && sub && method === "DELETE") {
+      const a = s.activos.find(x => x.id === id);
+      if (!a || !a.jugadores.includes(sub)) throw fail(404, "Ese jugador ya no tiene ese castigo");
+      if (a.jugadores.length === 1) deactivate(a);
+      else {
+        a.jugadores = a.jugadores.filter(x => x !== sub);
+        if (a.lanzamiento) emit(a.pareja, "para", { id: a.lanzamiento, para: whoHas(a) });
+        sendActive(a.pareja);
+      }
+      return done();
+    }
+
     if (what === "lanzamientos" && id) {
-      const l = throwById(id);
+      const l = throwById(id), a = activeOf(l);
       if (!sub && method === "PUT") {
-        if (typeof body.cumplido !== "boolean") throw badRequest("Falta el estado");
-        l.cumplido = body.cumplido;
-        // Al cumplirse ya no tiene que salir en ningún OBS; si se reabre, sale donde falte por verse
-        for (const jid of l.a.jugadores) {
-          if (l.cumplido) emit(jid, "cancelado", { id: l.id });
-          else if (!l.vistos[jid]) emit(jid, "lanzamiento", obsEvent(l));
+        if (typeof body.activo !== "boolean") throw badRequest("Falta el estado");
+        if (a && !body.activo) deactivate(a);
+        if (!a && body.activo) {
+          const pareja = pairById(l.a.id);
+          activate(pareja, pareja.jugadores.map(j => j.id), l.castigo, l.id);
+          for (const c of clients(pareja.id)) if (!seen(l, c.obs)) emitTo(c, "lanzamiento", obsEvent(l));
+          sendActive(pareja.id);
         }
-        sendBadges(l);
         return done();
       }
       if (!sub && method === "DELETE") {
         deleteAudio(l);
         s.lanzamientos = s.lanzamientos.filter(x => x !== l);
-        const autor = find(j => j.id === l.de.jugador);
-        if (autor) autor.jugador.shells = Math.min(MAX_SHELLS, autor.jugador.shells + 1);
-        for (const jid of l.a.jugadores) emit(jid, "cancelado", { id: l.id });
-        sendBadges(l);
+        const autor = pairOf(l.de.parejaId) || (find(j => j.id === l.de.jugador) || {}).pareja;
+        if (autor) autor.shells = Math.min(MAX_SHELLS, autor.shells + 1);
+        if (a) deactivate(a);
+        else emit(l.a.id, "cancelado", { id: l.id });
         return done();
       }
       if (sub === "audio" && method === "DELETE") {
         deleteAudio(l);
-        for (const jid of l.a.jugadores) emit(jid, "silenciar", { id: l.id });
+        emit(l.a.id, "silenciar", { id: l.id });
         return done();
       }
     }
@@ -408,5 +523,5 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   }
 
   if (sync()) save();
-  return { sync, handlePublic, handleAdmin };
+  return { sync, changeObsLink, handlePublic, handleAdmin };
 };

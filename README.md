@@ -46,14 +46,17 @@ clave personal. Las partidas se guardan en `data/partidas/` y no se vuelven a pe
 Las imágenes vienen de Data Dragon, el repositorio oficial de Riot.
 
 ## SERF SHELLS
-Un jugador le lanza una concha a otro dúo: a los dos miembros les sale en OBS con un mensaje de voz opcional (10 s)
+Un dúo le lanza una concha a otro: a los dos miembros les sale en OBS con un mensaje de voz opcional (10 s)
 y una ruleta elige el mismo castigo para ambos.
-- **Admin** (sección «Serf Shells» del panel): dar y quitar conchas a cada jugador, copiar o cambiar sus enlaces, probar
-  su OBS, editar los castigos (de 2 a 16), pausar lanzamientos o audios, y marcar como cumplido, anular o borrar un audio.
-- **Jugadores** (`serf-shells.html`): entran con su enlace personal, lanzan y copian su enlace de OBS.
-- **OBS** (`obs.html`): fuente «Navegador» de 1920×1080. Si OBS está cerrado u oculto, el aviso espera.
-- Cada jugador tiene dos claves: la personal (para lanzar) y la de OBS (solo recibe). Son secretas. Si en una pareja se
-  cambia a un jugador, el nuevo empieza con enlaces nuevos y 0 conchas.
+- **Por dúo:** el saldo de conchas y el enlace de OBS. Cualquiera de los dos puede gastar las conchas.
+- **Por jugador:** el enlace personal (para saber quién lanza) y los castigos, que pueden ser de uno o de los dos.
+- **Admin** (sección «Serf Shells» del panel): dar y quitar conchas a cada dúo; dar castigos a uno o a los dos y quitárselos
+  a cada uno; copiar, cambiar y probar enlaces; editar la ruleta (de 2 a 16 castigos); pausar lanzamientos o audios; y
+  terminar, reactivar o anular lanzamientos y borrar sus audios.
+- **Jugadores** (`serf-shells.html`): entran con su enlace personal, lanzan, ven sus castigos y copian el enlace de OBS.
+- **OBS** (`obs.html`): fuente «Navegador» de 1920×1080. Arriba a la izquierda salen los castigos activos, qué hay que
+  hacer y quién los tiene. Cada OBS se identifica aparte, así que si uno está cerrado u oculto, el aviso le espera.
+- Los enlaces son secretos. Al cambiar a un jugador de la pareja o su enlace personal, cambia también el de OBS del dúo.
 - El código del servidor está en `serf.js`; los datos, en `data/torneo.json`, y los audios, en `data/audios/`.
 - Para que lo usen los demás, la web tiene que estar en internet **con HTTPS**: sin él no se puede grabar con el micrófono.
   Si hay un proxy delante, tiene que permitir conexiones largas (SSE) y peticiones de 1 MB.

@@ -58,7 +58,12 @@
           <h2 id="meName"></h2>
           <p id="mePair"></p>
         </div>
-        <p class="launch__count"><b id="meShells">0</b><span id="meShellsLabel">SERF SHELLS</span></p>
+        <p class="launch__count"><b id="meShells">0</b><span id="meShellsLabel">del dúo</span></p>
+      </div>
+
+      <div class="actives" id="actives" hidden>
+        <h3>Castigos activos de tu dúo</h3>
+        <ul id="activeList"></ul>
       </div>
 
       <fieldset>
@@ -82,7 +87,8 @@
     </form>
 
     <section class="serf__card obsbox" aria-labelledby="obsTitle">
-      <h2 id="obsTitle">Tu OBS</h2>
+      <h2 id="obsTitle">OBS de tu dúo</h2>
+      <p>El enlace es el mismo para los dos. Cada uno lo añade en su OBS.</p>
       <p class="obsbox__state" id="obsState"></p>
       <div class="obsbox__actions">
         <button class="btn btn--gold btn--sm" type="button" id="obsCopy">Copiar enlace de OBS</button>
@@ -95,7 +101,7 @@
         <li>Deja desactivadas las opciones de apagar la fuente cuando no sea visible y de actualizar el navegador al activarse la escena.</li>
         <li>Colócala encima de todo. Si usas más escenas, añade <b>esta misma fuente</b> con «Añadir existente», para que el audio no suene dos veces.</li>
       </ol>
-      <p class="serf__hint">Cada miembro del dúo usa su propio enlace. No enseñes ninguno de tus enlaces en directo.</p>
+      <p class="serf__hint">Tu enlace personal es solo tuyo; el de OBS lo compartes con tu dúo. No enseñes ninguno de los dos en directo.</p>
       <button class="serf__link" type="button" id="leave">Salir en este navegador</button>
     </section>
   </div>
