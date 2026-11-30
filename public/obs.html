@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>SERF SHELLS · OBS</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&family=Chakra+Petch:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/obs.css">
+</head>
+<body>
+  <!-- Fondo transparente: se añade en OBS como fuente «Navegador» de 1920×1080 -->
+  <div class="status" id="status" hidden></div>
+
+  <main class="stage" id="stage" hidden>
+    <div class="flash" id="flash"></div>
+    <img class="shell" id="shell" src="img/serf-shell.svg" alt="">
+
+    <section class="card hit" id="hit" hidden>
+      <p class="kicker" id="hitKicker">¡Impacto!</p>
+      <h1>SERF SHELL</h1>
+      <p class="who"><b id="from"></b> <span id="fromPair"></span></p>
+      <p class="to">se la ha lanzado a <b id="to"></b></p>
+      <div class="voice" id="voice" hidden><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span>Mensaje de voz</span></div>
+    </section>
+
+    <section class="roulette" id="roulette" hidden>
+      <div class="pointer"></div>
+      <svg class="wheel" id="wheel" viewBox="-210 -210 420 420"></svg>
+      <img class="hub" src="img/serf-shell.svg" alt="">
+    </section>
+
+    <section class="card result" id="result" hidden>
+      <p class="kicker">Castigo para los dos</p>
+      <h2 id="prize"></h2>
+      <p class="detail" id="prizeDetail"></p>
+      <p class="next">En la siguiente partida</p>
+    </section>
+  </main>
+
+  <aside class="pending" id="pending" hidden>
+    <img src="img/serf-shell.svg" alt="">
+    <div><span>Castigo pendiente</span><ul id="pendingList"></ul></div>
+  </aside>
+
+  <script src="js/obs.js"></script>
+</body>
+</html>

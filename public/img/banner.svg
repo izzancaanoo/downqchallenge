@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1500 500" width="1500" height="500">
+  <defs>
+    <linearGradient id="ddqGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3cf"/><stop offset=".28" stop-color="#f0c96f"/><stop offset=".55" stop-color="#9a7230"/><stop offset=".78" stop-color="#f6d88e"/><stop offset="1" stop-color="#a47a33"/>
+    </linearGradient>
+    <linearGradient id="ddqGoldV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff0c4"/><stop offset=".45" stop-color="#e2b65c"/><stop offset="1" stop-color="#8a6a2c"/>
+    </linearGradient>
+    <linearGradient id="ddqSteel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2a47"/><stop offset=".6" stop-color="#0d1424"/><stop offset="1" stop-color="#05080f"/>
+    </linearGradient>
+    <radialGradient id="ddqCore" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#5fd4e6" stop-opacity=".55"/><stop offset=".6" stop-color="#5fd4e6" stop-opacity=".12"/><stop offset="1" stop-color="#5fd4e6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ddqRibbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe2a3"/><stop offset=".5" stop-color="#d6a64e"/><stop offset="1" stop-color="#8a6a2c"/>
+    </linearGradient>
+    <path id="ddqLeaf" d="M0 0 C5 -7.5 15 -9 23 -1.5 C15 5 6 5 0 0Z" fill="url(#ddqGoldV)"/>
+    <path id="ddqShield" d="M160 62 L252 94 V178 C252 240 210 284 160 308 C110 284 68 240 68 178 V94 Z"/>
+    <clipPath id="ddqClip"><use href="#ddqShield"/></clipPath>
+    <radialGradient id="bnGlow" cx=".26" cy=".5" r=".6"><stop offset="0" stop-color="#2a3b63"/><stop offset=".45" stop-color="#0c1322"/><stop offset="1" stop-color="#03050a"/></radialGradient>
+  <linearGradient id="bnTitle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".5" stop-color="#e2b65c"/><stop offset="1" stop-color="#8a6a2c"/></linearGradient>
+  <radialGradient id="bnFadeG" cx=".26" cy=".5" r=".45"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+  <mask id="bnFade"><rect width="1500" height="500" fill="url(#bnFadeG)"/></mask>
+  <pattern id="bnGrid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#a0b4dc" stroke-opacity=".06"/></pattern>
+  </defs>
+  <rect width="1500" height="500" fill="url(#bnGlow)"/>
+  <rect width="1500" height="500" fill="url(#bnGrid)"/>
+  <g fill="#ffe2a3" opacity=".05" mask="url(#bnFade)"><path d="M390 250 L1289 215 L1289 285 Z"/><path d="M390 250 L1268 449 L1250 516 Z"/><path d="M390 250 L1186 670 L1152 730 Z"/><path d="M390 250 L1050 861 L1001 910 Z"/><path d="M390 250 L870 1012 L810 1046 Z"/><path d="M390 250 L656 1110 L589 1128 Z"/><path d="M390 250 L425 1149 L355 1149 Z"/><path d="M390 250 L191 1128 L124 1110 Z"/><path d="M390 250 L-30 1046 L-90 1012 Z"/><path d="M390 250 L-221 910 L-270 861 Z"/><path d="M390 250 L-372 730 L-406 670 Z"/><path d="M390 250 L-470 516 L-488 449 Z"/><path d="M390 250 L-509 285 L-509 215 Z"/><path d="M390 250 L-488 51 L-470 -16 Z"/><path d="M390 250 L-406 -170 L-372 -230 Z"/><path d="M390 250 L-270 -361 L-221 -410 Z"/><path d="M390 250 L-90 -512 L-30 -546 Z"/><path d="M390 250 L124 -610 L191 -628 Z"/><path d="M390 250 L355 -649 L425 -649 Z"/><path d="M390 250 L589 -628 L656 -610 Z"/><path d="M390 250 L810 -546 L870 -512 Z"/><path d="M390 250 L1001 -410 L1050 -361 Z"/><path d="M390 250 L1152 -230 L1186 -170 Z"/><path d="M390 250 L1250 -16 L1268 51 Z"/></g>
+  <circle cx="390" cy="250" r="230" fill="none" stroke="#e2b65c" stroke-opacity=".35"/>
+  <circle cx="390" cy="250" r="212" fill="none" stroke="#5fd4e6" stroke-opacity=".4" stroke-dasharray="3 9"/>
+  <g transform="translate(240 70) scale(.94)"><g class="ddq-laurel">
+      <path d="M110.6 316.4 A132 132 0 0 1 78.7 90.0" fill="none" stroke="url(#ddqGoldV)" stroke-width="2.4" stroke-linecap="round"/>
+      <use href="#ddqLeaf" transform="translate(102.1 312.6) rotate(-192.0) scale(1.15)"/>
+      <use href="#ddqLeaf" transform="translate(102.1 312.6) rotate(-120.0) scale(1.03)"/>
+      <use href="#ddqLeaf" transform="translate(75.2 295.1) rotate(-178.0) scale(1.11)"/>
+      <use href="#ddqLeaf" transform="translate(75.2 295.1) rotate(-106.0) scale(1.00)"/>
+      <use href="#ddqLeaf" transform="translate(53.2 271.6) rotate(-164.0) scale(1.06)"/>
+      <use href="#ddqLeaf" transform="translate(53.2 271.6) rotate(-92.0) scale(0.96)"/>
+      <use href="#ddqLeaf" transform="translate(37.6 243.4) rotate(-150.0) scale(1.02)"/>
+      <use href="#ddqLeaf" transform="translate(37.6 243.4) rotate(-78.0) scale(0.92)"/>
+      <use href="#ddqLeaf" transform="translate(29.3 212.4) rotate(-136.0) scale(0.97)"/>
+      <use href="#ddqLeaf" transform="translate(29.3 212.4) rotate(-64.0) scale(0.88)"/>
+      <use href="#ddqLeaf" transform="translate(28.7 180.2) rotate(-122.0) scale(0.93)"/>
+      <use href="#ddqLeaf" transform="translate(28.7 180.2) rotate(-50.0) scale(0.84)"/>
+      <use href="#ddqLeaf" transform="translate(36.0 148.9) rotate(-108.0) scale(0.89)"/>
+      <use href="#ddqLeaf" transform="translate(36.0 148.9) rotate(-36.0) scale(0.80)"/>
+      <use href="#ddqLeaf" transform="translate(50.6 120.2) rotate(-94.0) scale(0.84)"/>
+      <use href="#ddqLeaf" transform="translate(50.6 120.2) rotate(-22.0) scale(0.76)"/>
+      <use href="#ddqLeaf" transform="translate(71.7 95.9) rotate(-80.0) scale(0.80)"/>
+      <use href="#ddqLeaf" transform="translate(71.7 95.9) rotate(-8.0) scale(0.72)"/>
+      <use href="#ddqLeaf" transform="translate(78.7 90.0) rotate(-38.0) scale(.85)"/>
+    </g>
+    <g class="ddq-laurel" transform="translate(320 0) scale(-1 1)">
+      <path d="M110.6 316.4 A132 132 0 0 1 78.7 90.0" fill="none" stroke="url(#ddqGoldV)" stroke-width="2.4" stroke-linecap="round"/>
+      <use href="#ddqLeaf" transform="translate(102.1 312.6) rotate(-192.0) scale(1.15)"/>
+      <use href="#ddqLeaf" transform="translate(102.1 312.6) rotate(-120.0) scale(1.03)"/>
+      <use href="#ddqLeaf" transform="translate(75.2 295.1) rotate(-178.0) scale(1.11)"/>
+      <use href="#ddqLeaf" transform="translate(75.2 295.1) rotate(-106.0) scale(1.00)"/>
+      <use href="#ddqLeaf" transform="translate(53.2 271.6) rotate(-164.0) scale(1.06)"/>
+      <use href="#ddqLeaf" transform="translate(53.2 271.6) rotate(-92.0) scale(0.96)"/>
+      <use href="#ddqLeaf" transform="translate(37.6 243.4) rotate(-150.0) scale(1.02)"/>
+      <use href="#ddqLeaf" transform="translate(37.6 243.4) rotate(-78.0) scale(0.92)"/>
+      <use href="#ddqLeaf" transform="translate(29.3 212.4) rotate(-136.0) scale(0.97)"/>
+      <use href="#ddqLeaf" transform="translate(29.3 212.4) rotate(-64.0) scale(0.88)"/>
+      <use href="#ddqLeaf" transform="translate(28.7 180.2) rotate(-122.0) scale(0.93)"/>
+      <use href="#ddqLeaf" transform="translate(28.7 180.2) rotate(-50.0) scale(0.84)"/>
+      <use href="#ddqLeaf" transform="translate(36.0 148.9) rotate(-108.0) scale(0.89)"/>
+      <use href="#ddqLeaf" transform="translate(36.0 148.9) rotate(-36.0) scale(0.80)"/>
+      <use href="#ddqLeaf" transform="translate(50.6 120.2) rotate(-94.0) scale(0.84)"/>
+      <use href="#ddqLeaf" transform="translate(50.6 120.2) rotate(-22.0) scale(0.76)"/>
+      <use href="#ddqLeaf" transform="translate(71.7 95.9) rotate(-80.0) scale(0.80)"/>
+      <use href="#ddqLeaf" transform="translate(71.7 95.9) rotate(-8.0) scale(0.72)"/>
+      <use href="#ddqLeaf" transform="translate(78.7 90.0) rotate(-38.0) scale(.85)"/>
+    </g>
+    <g class="ddq-crown">
+      <path d="M110 58 L102 20 L132 38 L160 8 L188 38 L218 20 L210 58 Z" fill="url(#ddqGold)" stroke="#5a4317" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="108" y="52" width="104" height="12" rx="3" fill="url(#ddqGoldV)" stroke="#5a4317" stroke-width="1.5"/>
+      <circle cx="160" cy="34" r="6" fill="#5fd4e6"/><circle cx="160" cy="34" r="2.4" fill="#e9fdff"/>
+      <circle cx="132" cy="44" r="3.4" fill="#5fd4e6"/><circle cx="188" cy="44" r="3.4" fill="#5fd4e6"/>
+      <circle cx="102" cy="20" r="4" fill="url(#ddqGoldV)"/><circle cx="218" cy="20" r="4" fill="url(#ddqGoldV)"/><circle cx="160" cy="8" r="4.5" fill="url(#ddqGoldV)"/>
+    </g>
+    <g class="ddq-shield">
+    <use href="#ddqShield" fill="url(#ddqSteel)" stroke="url(#ddqGold)" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M160 78 L238 105 V178 C238 231 203 268 160 290 C117 268 82 231 82 178 V105 Z" fill="none" stroke="#5fd4e6" stroke-opacity=".45" stroke-width="1.4"/>
+    <circle cx="160" cy="182" r="66" fill="url(#ddqCore)"/>
+    <polygon points="160.0,124.0 210.2,153.0 210.2,211.0 160.0,240.0 109.8,211.0 109.8,153.0" fill="none" stroke="url(#ddqGold)" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="160.0,136.0 199.8,159.0 199.8,205.0 160.0,228.0 120.2,205.0 120.2,159.0" fill="#070a12" fill-opacity=".55" stroke="#ffe2a3" stroke-opacity=".35" stroke-width="1.2"/>
+    <path d="M160 108 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 l9 -3 Z" fill="#fff3cf"/>
+    <path d="M132 160 L160 186 L188 160" fill="none" stroke="url(#ddqGoldV)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M136 184 L160 206 L184 184" fill="none" stroke="#5fd4e6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+    </g>
+    <g class="ddq-ribbon">
+      <path d="M22 312 L80 306 L80 342 L22 348 L38 329 Z" fill="#7a5a22"/>
+      <path d="M298 312 L240 306 L240 342 L298 348 L282 329 Z" fill="#7a5a22"/>
+      <path d="M80 342 L66 330 L80 330 Z M240 342 L254 330 L240 330 Z" fill="#4a3612"/>
+      <path d="M62 302 Q160 284 258 302 L258 336 Q160 318 62 336 Z" fill="url(#ddqRibbon)" stroke="#5a4317" stroke-width="1.5"/>
+      <text x="160" y="322" text-anchor="middle" font-family="Cinzel, 'Trajan Pro', Georgia, serif" font-weight="900" font-size="16" letter-spacing="3" fill="#2a1d08">DDQ CHALLENGE</text>
+    </g></g>
+  <g font-family="Cinzel, 'Trajan Pro', Georgia, serif">
+    <text x="690" y="170" font-family="'Chakra Petch', 'Segoe UI', sans-serif" font-weight="700" font-size="22" letter-spacing="9" fill="#5fd4e6">TORNEO DE DÚOS · EDICIÓN II</text>
+    <text x="684" y="282" font-weight="900" font-size="100" fill="url(#bnTitle)" letter-spacing="1">DuoDownQ</text>
+    <text x="690" y="344" font-weight="800" font-size="46" fill="#f4f1ea" letter-spacing="22">CHALLENGE</text>
+  </g>
+  <rect x="690" y="374" width="600" height="2" fill="#e2b65c" opacity=".6"/>
+  <text x="690" y="414" font-family="'Chakra Petch', 'Segoe UI', sans-serif" font-weight="600" font-size="22" letter-spacing="4" fill="#8b95a9">21 – 28 DICIEMBRE 2026 · QUIEN MÁS SUBA, GANA</text>
+</svg>

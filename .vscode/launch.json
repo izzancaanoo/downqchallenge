@@ -1,0 +1,45 @@
+{
+  // Botón ▶ de "Run and Debug" (o F5): arranca el servidor y abre la web en Chromium.
+  // Para pararlo: botón ■ rojo de la barra de depuración (o Shift+F5).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Arranca el servidor sin abrir el navegador: luego se abre la web con «Go Live»
+      "name": "Servidor para Live Server",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/server.js",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Ver la web",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/server.js",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "serverReadyAction": {
+        "pattern": "DuoDownQChallenge en http://[^:]+:(\\d+)",
+        "uriFormat": "http://localhost:%s",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Panel de admin",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/server.js",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "serverReadyAction": {
+        "pattern": "DuoDownQChallenge en http://[^:]+:(\\d+)",
+        "uriFormat": "http://localhost:%s/admin.html",
+        "action": "openExternally"
+      }
+    }
+  ]
+}

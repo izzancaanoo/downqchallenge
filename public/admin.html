@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admin · DuoDownQChallenge</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#070a12">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="index.html" aria-label="Volver a la web">
+      <img class="brand__mark" src="img/mark.svg" alt="">
+      <span class="brand__name">DuoDownQ<b>Challenge</b></span>
+    </a>
+    <nav class="nav__links" aria-label="Admin">
+      <a class="nav__admin" href="index.html">Ver la web</a>
+      <a class="nav__admin" href="#" id="logoutBtn" hidden>Cerrar sesión</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap admin__main">
+  <p class="eyebrow">Panel de administración</p>
+  <h1 class="admin__title">Admin</h1>
+
+  <p class="notice notice--error" id="offline" hidden>
+    El servidor del torneo está apagado. Arráncalo desde VS Code con <b>F5</b>, o con <code>node server.js</code>, y recarga esta página.
+  </p>
+
+  <!-- Inicio de sesión -->
+  <form class="card login" id="loginForm" hidden>
+    <h2>Iniciar sesión</h2>
+    <label class="field">
+      <span>Contraseña</span>
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn btn--gold btn--sm" type="submit">Entrar</button>
+    <p class="form-msg" role="alert"></p>
+  </form>
+
+  <div id="panel" hidden>
+    <!-- Estado de Riot -->
+    <section class="card status" aria-labelledby="statusTitle">
+      <div>
+        <h2 id="statusTitle">Detección automática</h2>
+        <p class="status__line" id="riotStatus"></p>
+        <p class="status__line" id="syncStatus"></p>
+        <p class="notice notice--error" id="syncError" hidden></p>
+      </div>
+      <button class="btn btn--gold btn--sm" type="button" id="syncBtn">Buscar partidas ahora</button>
+    </section>
+
+    <!-- Clave de Riot -->
+    <form class="card apikey" id="keyForm" aria-labelledby="keyTitle">
+      <div class="apikey__top">
+        <div>
+          <h2 id="keyTitle">Clave de la API de Riot</h2>
+          <p class="status__line" id="keyStatus"></p>
+        </div>
+        <div class="apikey__timer" id="keyTimer" hidden>
+          <span class="apikey__label" id="keyTimerLabel">Caduca en</span>
+          <b class="apikey__count" id="keyCount">--:--:--</b>
+          <div class="apikey__bar"><i id="keyBar"></i></div>
+        </div>
+      </div>
+      <div class="apikey__row">
+        <label class="field">
+          <span>Pegar clave nueva</span>
+          <input type="password" name="clave" placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false" required>
+        </label>
+        <button class="btn btn--gold btn--sm" type="submit">Guardar y probar</button>
+      </div>
+      <label class="check"><input type="checkbox" name="personal"> Es una Personal API Key (no caduca)</label>
+      <p class="form-msg" role="alert"></p>
+      <p class="hint">Las claves de desarrollo caducan 24 h después de generarlas en <a href="https://developer.riotgames.com" target="_blank" rel="noopener">developer.riotgames.com</a>. El contador empieza al pegarla aquí, así que pégala justo después de pulsar «Regenerate API Key». Se guarda en <code>.env</code> y se usa al momento, sin reiniciar.</p>
+    </form>
+
+    <!-- Fechas -->
+    <form class="card dates" id="datesForm" aria-labelledby="datesTitle">
+      <h2 id="datesTitle">Fechas del reto</h2>
+      <div class="dates__row">
+        <label class="field"><span>Inicio</span><input type="datetime-local" name="inicio" required></label>
+        <label class="field"><span>Fin</span><input type="datetime-local" name="fin" required></label>
+        <button class="btn btn--ghost btn--sm" type="submit">Guardar fechas</button>
+      </div>
+      <p class="hint">Solo cuentan las partidas que empiecen entre estas dos fechas. La hora es la de tu ordenador.</p>
+    </form>
+
+    <!-- Nueva pareja -->
+    <form class="card pair-form" id="newPairForm" aria-labelledby="newPairTitle">
+      <h2 id="newPairTitle">Añadir pareja</h2>
+      <div class="pair-form__grid">
+        <label class="field"><span>Nombre de la pareja</span><input name="nombre" maxlength="40" required placeholder="Los Invencibles"></label>
+        <label class="field"><span>Jugador 1 · Riot ID</span><input name="j1" required placeholder="Nombre#EUW" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>Jugador 2 · Riot ID</span><input name="j2" required placeholder="Nombre#EUW" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div class="pair-form__actions">
+        <button class="btn btn--gold btn--sm" type="submit">Añadir pareja</button>
+        <p class="form-msg" role="alert"></p>
+      </div>
+      <p class="hint">El Riot ID es lo que sale en el cliente: nombre, almohadilla y tag (por ejemplo <code>Faker#KR1</code>).</p>
+    </form>
+
+    <!-- Parejas -->
+    <section aria-labelledby="pairsTitle">
+      <div class="admin__head">
+        <h2 id="pairsTitle">Parejas inscritas</h2>
+        <span class="admin__count" id="pairCount"></span>
+      </div>
+      <p class="empty card" id="noPairs" hidden>Todavía no hay parejas. Añade la primera arriba.</p>
+      <div class="pairs" id="pairs"></div>
+    </section>
+
+    <!-- SERF SHELLS -->
+    <section class="sf" aria-labelledby="sfTitle">
+      <div class="admin__head"><h2 id="sfTitle">Serf Shells</h2></div>
+      <p class="notice notice--error" id="sfLocal" hidden>Has abierto el panel en <b>localhost</b>, así que los enlaces que copies solo funcionarán en este ordenador. Para repartirlos, sube la web a internet con HTTPS, abre el panel desde esa dirección y cópialos allí.</p>
+
+      <div class="card sf__switches">
+        <label class="check"><input type="checkbox" id="sfActivo"> Permitir lanzamientos</label>
+        <label class="check"><input type="checkbox" id="sfAudio"> Permitir mensajes de voz</label>
+      </div>
+
+      <div class="card">
+        <h3>Saldo y enlaces de cada jugador</h3>
+        <p class="hint">A cada jugador solo tienes que mandarle su enlace personal: desde ahí también copia el de OBS. Son secretos. Si alguno se filtra, pulsa «Cambiar enlaces» y los anteriores dejarán de funcionar.</p>
+        <div id="sfPlayers"></div>
+      </div>
+
+      <div class="card">
+        <h3>Lanzamientos</h3>
+        <p class="hint">«Anular» devuelve la concha a quien la lanzó. Si está saliendo en OBS, se corta al momento; «Borrar audio» solo corta la voz.</p>
+        <ul class="sf__throws" id="sfThrows"></ul>
+      </div>
+
+      <form class="card" id="sfPrizes">
+        <h3>Castigos de la ruleta</h3>
+        <p class="hint">Se sortean con la misma probabilidad. Evita castigos que hagan jugar peor a propósito: en las clasificatorias hay más gente en el equipo y Riot puede sancionarlo. Los cambios no afectan a las conchas ya lanzadas.</p>
+        <div class="sf__prizes" id="sfPrizeRows"></div>
+        <div class="pair-form__actions">
+          <button class="btn btn--ghost btn--sm" type="button" id="sfAdd">Añadir castigo</button>
+          <button class="btn btn--gold btn--sm" type="submit">Guardar castigos</button>
+          <span class="hint" id="sfDirty" hidden>Hay cambios sin guardar</span>
+        </div>
+        <p class="form-msg" role="alert"></p>
+      </form>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/serf-comun.js"></script>
+<script src="js/admin-serf.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

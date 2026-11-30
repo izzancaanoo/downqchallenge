@@ -1,0 +1,12 @@
+{
+  "liveServer.settings.AdvanceCustomBrowserCmdLine": "chromium",
+  "liveServer.settings.root": "/public",
+  "liveServer.settings.proxy": {
+    "enable": true,
+    "baseUri": "/api",
+    "proxyUri": "http://127.0.0.1:3000/api"
+  },
+  "liveServer.settings.donotShowInfoMsg": true,
+  "python.terminal.useEnvFile": true,
+  "workbench.externalBrowser": "chromium"
+}

@@ -1,0 +1,11 @@
+# Secretos y datos del torneo: no se suben nunca
+.env
+.env.*
+!.env.example
+data/
+
+node_modules/
+
+# Cosas de este ordenador
+.idea/
+.claude/

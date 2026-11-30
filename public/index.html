@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DuoDownQChallenge</title>
+  <meta name="description" content="Torneo de clasificatoria por parejas: todas empiezan en Hierro IV, +30 PRZPOINTS por victoria y -10 por derrota. Gana la pareja que acabe más alto.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#070a12">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="intro-active">
+<!-- APP:START -->
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="ddqGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3cf"/><stop offset=".28" stop-color="#f0c96f"/><stop offset=".55" stop-color="#9a7230"/><stop offset=".78" stop-color="#f6d88e"/><stop offset="1" stop-color="#a47a33"/>
+    </linearGradient>
+    <linearGradient id="ddqGoldV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff0c4"/><stop offset=".45" stop-color="#e2b65c"/><stop offset="1" stop-color="#8a6a2c"/>
+    </linearGradient>
+    <linearGradient id="ddqSteel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2a47"/><stop offset=".6" stop-color="#0d1424"/><stop offset="1" stop-color="#05080f"/>
+    </linearGradient>
+    <radialGradient id="ddqCore" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#5fd4e6" stop-opacity=".55"/><stop offset=".6" stop-color="#5fd4e6" stop-opacity=".12"/><stop offset="1" stop-color="#5fd4e6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ddqRibbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe2a3"/><stop offset=".5" stop-color="#d6a64e"/><stop offset="1" stop-color="#8a6a2c"/>
+    </linearGradient>
+    <path id="ddqLeaf" d="M0 0 C5 -7.5 15 -9 23 -1.5 C15 5 6 5 0 0Z" fill="url(#ddqGoldV)"/>
+    <path id="ddqShield" d="M160 62 L252 94 V178 C252 240 210 284 160 308 C110 284 68 240 68 178 V94 Z"/>
+    <clipPath id="ddqClip"><use href="#ddqShield"/></clipPath>
+  </defs>
+  <symbol id="ddq-crest" viewBox="0 0 320 352">
+    <g class="ddq-laurel">
+      <path d="M110.6 316.4 A132 132 0 0 1 78.7 90.0" fill="none" stroke="url(#ddqGoldV)" stroke-width="2.4" stroke-linecap="round"/>
+      <use href="#ddqLeaf" transform="translate(102.1 312.6) rotate(-192.0) scale(1.15)"/>
+      <use href="#ddqLeaf" transform="translate(102.1 312.6) rotate(-120.0) scale(1.03)"/>
+      <use href="#ddqLeaf" transform="translate(75.2 295.1) rotate(-178.0) scale(1.11)"/>
+      <use href="#ddqLeaf" transform="translate(75.2 295.1) rotate(-106.0) scale(1.00)"/>
+      <use href="#ddqLeaf" transform="translate(53.2 271.6) rotate(-164.0) scale(1.06)"/>
+      <use href="#ddqLeaf" transform="translate(53.2 271.6) rotate(-92.0) scale(0.96)"/>
+      <use href="#ddqLeaf" transform="translate(37.6 243.4) rotate(-150.0) scale(1.02)"/>
+      <use href="#ddqLeaf" transform="translate(37.6 243.4) rotate(-78.0) scale(0.92)"/>
+      <use href="#ddqLeaf" transform="translate(29.3 212.4) rotate(-136.0) scale(0.97)"/>
+      <use href="#ddqLeaf" transform="translate(29.3 212.4) rotate(-64.0) scale(0.88)"/>
+      <use href="#ddqLeaf" transform="translate(28.7 180.2) rotate(-122.0) scale(0.93)"/>
+      <use href="#ddqLeaf" transform="translate(28.7 180.2) rotate(-50.0) scale(0.84)"/>
+      <use href="#ddqLeaf" transform="translate(36.0 148.9) rotate(-108.0) scale(0.89)"/>
+      <use href="#ddqLeaf" transform="translate(36.0 148.9) rotate(-36.0) scale(0.80)"/>
+      <use href="#ddqLeaf" transform="translate(50.6 120.2) rotate(-94.0) scale(0.84)"/>
+      <use href="#ddqLeaf" transform="translate(50.6 120.2) rotate(-22.0) scale(0.76)"/>
+      <use href="#ddqLeaf" transform="translate(71.7 95.9) rotate(-80.0) scale(0.80)"/>
+      <use href="#ddqLeaf" transform="translate(71.7 95.9) rotate(-8.0) scale(0.72)"/>
+      <use href="#ddqLeaf" transform="translate(78.7 90.0) rotate(-38.0) scale(.85)"/>
+    </g>
+    <g class="ddq-laurel" transform="translate(320 0) scale(-1 1)">
+      <path d="M110.6 316.4 A132 132 0 0 1 78.7 90.0" fill="none" stroke="url(#ddqGoldV)" stroke-width="2.4" stroke-linecap="round"/>
+      <use href="#ddqLeaf" transform="translate(102.1 312.6) rotate(-192.0) scale(1.15)"/>
+      <use href="#ddqLeaf" transform="translate(102.1 312.6) rotate(-120.0) scale(1.03)"/>
+      <use href="#ddqLeaf" transform="translate(75.2 295.1) rotate(-178.0) scale(1.11)"/>
+      <use href="#ddqLeaf" transform="translate(75.2 295.1) rotate(-106.0) scale(1.00)"/>
+      <use href="#ddqLeaf" transform="translate(53.2 271.6) rotate(-164.0) scale(1.06)"/>
+      <use href="#ddqLeaf" transform="translate(53.2 271.6) rotate(-92.0) scale(0.96)"/>
+      <use href="#ddqLeaf" transform="translate(37.6 243.4) rotate(-150.0) scale(1.02)"/>
+      <use href="#ddqLeaf" transform="translate(37.6 243.4) rotate(-78.0) scale(0.92)"/>
+      <use href="#ddqLeaf" transform="translate(29.3 212.4) rotate(-136.0) scale(0.97)"/>
+      <use href="#ddqLeaf" transform="translate(29.3 212.4) rotate(-64.0) scale(0.88)"/>
+      <use href="#ddqLeaf" transform="translate(28.7 180.2) rotate(-122.0) scale(0.93)"/>
+      <use href="#ddqLeaf" transform="translate(28.7 180.2) rotate(-50.0) scale(0.84)"/>
+      <use href="#ddqLeaf" transform="translate(36.0 148.9) rotate(-108.0) scale(0.89)"/>
+      <use href="#ddqLeaf" transform="translate(36.0 148.9) rotate(-36.0) scale(0.80)"/>
+      <use href="#ddqLeaf" transform="translate(50.6 120.2) rotate(-94.0) scale(0.84)"/>
+      <use href="#ddqLeaf" transform="translate(50.6 120.2) rotate(-22.0) scale(0.76)"/>
+      <use href="#ddqLeaf" transform="translate(71.7 95.9) rotate(-80.0) scale(0.80)"/>
+      <use href="#ddqLeaf" transform="translate(71.7 95.9) rotate(-8.0) scale(0.72)"/>
+      <use href="#ddqLeaf" transform="translate(78.7 90.0) rotate(-38.0) scale(.85)"/>
+    </g>
+    <g class="ddq-crown">
+      <path d="M110 58 L102 20 L132 38 L160 8 L188 38 L218 20 L210 58 Z" fill="url(#ddqGold)" stroke="#5a4317" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="108" y="52" width="104" height="12" rx="3" fill="url(#ddqGoldV)" stroke="#5a4317" stroke-width="1.5"/>
+      <circle cx="160" cy="34" r="6" fill="#5fd4e6"/><circle cx="160" cy="34" r="2.4" fill="#e9fdff"/>
+      <circle cx="132" cy="44" r="3.4" fill="#5fd4e6"/><circle cx="188" cy="44" r="3.4" fill="#5fd4e6"/>
+      <circle cx="102" cy="20" r="4" fill="url(#ddqGoldV)"/><circle cx="218" cy="20" r="4" fill="url(#ddqGoldV)"/><circle cx="160" cy="8" r="4.5" fill="url(#ddqGoldV)"/>
+    </g>
+    <g class="ddq-shield">
+    <use href="#ddqShield" fill="url(#ddqSteel)" stroke="url(#ddqGold)" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M160 78 L238 105 V178 C238 231 203 268 160 290 C117 268 82 231 82 178 V105 Z" fill="none" stroke="#5fd4e6" stroke-opacity=".45" stroke-width="1.4"/>
+    <circle cx="160" cy="182" r="66" fill="url(#ddqCore)"/>
+    <polygon points="160.0,124.0 210.2,153.0 210.2,211.0 160.0,240.0 109.8,211.0 109.8,153.0" fill="none" stroke="url(#ddqGold)" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="160.0,136.0 199.8,159.0 199.8,205.0 160.0,228.0 120.2,205.0 120.2,159.0" fill="#070a12" fill-opacity=".55" stroke="#ffe2a3" stroke-opacity=".35" stroke-width="1.2"/>
+    <path d="M160 108 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 l9 -3 Z" fill="#fff3cf"/>
+    <path d="M132 160 L160 186 L188 160" fill="none" stroke="url(#ddqGoldV)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M136 184 L160 206 L184 184" fill="none" stroke="#5fd4e6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+    </g>
+    <g class="ddq-ribbon">
+      <path d="M22 312 L80 306 L80 342 L22 348 L38 329 Z" fill="#7a5a22"/>
+      <path d="M298 312 L240 306 L240 342 L298 348 L282 329 Z" fill="#7a5a22"/>
+      <path d="M80 342 L66 330 L80 330 Z M240 342 L254 330 L240 330 Z" fill="#4a3612"/>
+      <path d="M62 302 Q160 284 258 302 L258 336 Q160 318 62 336 Z" fill="url(#ddqRibbon)" stroke="#5a4317" stroke-width="1.5"/>
+      <text x="160" y="322" text-anchor="middle" font-family="Cinzel, 'Trajan Pro', Georgia, serif" font-weight="900" font-size="16" letter-spacing="3" fill="#2a1d08">DDQ CHALLENGE</text>
+    </g>
+  </symbol>
+  <symbol id="ddq-mark" viewBox="60 54 200 262">
+    <use href="#ddqShield" fill="url(#ddqSteel)" stroke="url(#ddqGold)" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M160 78 L238 105 V178 C238 231 203 268 160 290 C117 268 82 231 82 178 V105 Z" fill="none" stroke="#5fd4e6" stroke-opacity=".45" stroke-width="1.4"/>
+    <circle cx="160" cy="182" r="66" fill="url(#ddqCore)"/>
+    <polygon points="160.0,124.0 210.2,153.0 210.2,211.0 160.0,240.0 109.8,211.0 109.8,153.0" fill="none" stroke="url(#ddqGold)" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="160.0,136.0 199.8,159.0 199.8,205.0 160.0,228.0 120.2,205.0 120.2,159.0" fill="#070a12" fill-opacity=".55" stroke="#ffe2a3" stroke-opacity=".35" stroke-width="1.2"/>
+    <path d="M160 108 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 l9 -3 Z" fill="#fff3cf"/>
+    <path d="M132 160 L160 186 L188 160" fill="none" stroke="url(#ddqGoldV)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M136 184 L160 206 L184 184" fill="none" stroke="#5fd4e6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+  </symbol>
+</svg>
+
+<div id="intro" class="intro" aria-label="Bienvenida al DuoDownQChallenge">
+  <canvas id="embers" class="intro__embers" aria-hidden="true"></canvas>
+  <div class="intro__vignette" aria-hidden="true"></div>
+  <svg class="intro__rune" viewBox="0 0 400 400" aria-hidden="true">
+    <circle class="rune-a" cx="200" cy="200" r="186"></circle>
+    <circle class="rune-b" cx="200" cy="200" r="168"></circle>
+    <polygon class="rune-c" points="200,52 328,126 328,274 200,348 72,274 72,126"></polygon>
+    <polygon class="rune-d" points="200,92 293,254 107,254"></polygon>
+    <polygon class="rune-d rune-d2" points="200,308 107,146 293,146"></polygon>
+  </svg>
+  <div class="intro__content">
+    <svg class="intro__crest" viewBox="0 0 320 352" aria-hidden="true"><use href="#ddq-crest"/></svg>
+    <p class="intro__kicker" data-split>Bienvenido al</p>
+    <div class="intro__title" role="heading" aria-level="1">
+      <span class="t-gold" data-split>DuoDownQ</span><span class="t-light" data-split>Challenge</span>
+    </div>
+    <div class="intro__beam" aria-hidden="true"></div>
+    <p class="intro__tag">Torneo de dúos · Desde Hierro IV hasta la cima</p>
+  </div>
+  <div class="intro__flash" aria-hidden="true"></div>
+  <button type="button" class="intro__sound" id="soundToggle" aria-pressed="true" aria-label="Silenciar música">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg>
+    <span id="soundLabel">Música</span>
+  </button>
+  <button type="button" class="intro__skip" id="skipIntro">Saltar intro</button>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="#inicio" aria-label="DuoDownQChallenge, inicio">
+      <svg class="brand__mark" viewBox="60 54 200 262" aria-hidden="true"><use href="#ddq-mark"/></svg>
+      <span class="brand__name">DuoDownQ<b>Challenge</b></span>
+    </a>
+    <nav class="nav__links" aria-label="Secciones">
+      <a href="#ranking">Ranking</a>
+      <a class="nav__players" href="jugadores.html">Jugadores</a>
+      <a class="nav__shells" href="serf-shells.html">Serf Shells</a>
+      <a href="#reglas">Reglas</a>
+      <a class="nav__admin" href="admin.html">Admin</a>
+    </nav>
+    <span class="status-pill" id="statusPill"><i></i><span>Próximamente</span></span>
+  </div>
+</header>
+
+<main id="inicio">
+  <section class="hero" id="hero">
+    <div class="hero__bg" aria-hidden="true">
+      <div class="hero__grid"></div>
+      <canvas class="hero__embers" id="heroEmbers"></canvas>
+      <div class="hero__fog"></div>
+    </div>
+
+    <div class="wrap hero__stage">
+      <div class="crest" id="crest" aria-hidden="true">
+        <div class="crest__rays"></div>
+        <div class="crest__halo"></div>
+        <svg class="crest__rings" viewBox="0 0 400 400">
+          <circle class="r1" cx="200" cy="200" r="196"/>
+          <circle class="r2" cx="200" cy="200" r="182"/>
+          <polygon class="r3" points="200,26 351,113 351,287 200,374 49,287 49,113"/>
+          <circle class="r4" cx="200" cy="200" r="160"/>
+        </svg>
+        <div class="crest__float">
+          <svg class="crest__logo" viewBox="0 0 320 352">
+            <use href="#ddq-crest"/>
+            <g clip-path="url(#ddqClip)"><rect class="crest__sheen" x="-120" y="40" width="70" height="320" fill="url(#sheenGrad)"/></g>
+            <defs>
+              <linearGradient id="sheenGrad" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+            </defs>
+          </svg>
+        </div>
+      </div>
+
+      <p class="hero__eyebrow"><span>Edición II</span>Torneo de clasificatoria por parejas</p>
+      <h1 class="hero__title">
+        <span class="hero__name">DuoDownQ</span>
+        <span class="hero__sub">Challenge</span>
+      </h1>
+      <p class="hero__motto">Sube<i aria-hidden="true"></i>Resiste<i aria-hidden="true"></i>Corona la escalera</p>
+      <p class="hero__lead" id="heroLead">Durante el reto, cada pareja juega sus clasificatorias en dúo. Todas empiezan en Hierro IV: cada victoria suma +30 PRZPOINTS y cada derrota resta 10. Cuando el reloj llegue a cero, la pareja que esté más alto se lleva el título.</p>
+
+      <aside class="clock" aria-labelledby="clockLabel">
+        <p class="clock__label" id="clockLabel">El reto empieza en</p>
+        <div class="clock__grid" id="countdown">
+          <div><b data-unit="d">00</b><span>días</span></div>
+          <div><b data-unit="h">00</b><span>horas</span></div>
+          <div><b data-unit="m">00</b><span>min</span></div>
+          <div><b data-unit="s">00</b><span>seg</span></div>
+        </div>
+        <div class="clock__bar"><i id="progressBar"></i></div>
+        <p class="clock__dates" id="clockDates"></p>
+      </aside>
+
+      <div class="hero__cta">
+        <a class="btn btn--gold" href="#ranking">Ver clasificación</a>
+        <a class="btn btn--ghost" href="#reglas">Cómo funciona</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true"><div class="ticker__track" id="ticker"></div></div>
+
+  <div class="wrap">
+    <dl class="stats">
+      <div><dt>Parejas</dt><dd id="statPlayers">0</dd></div>
+      <div><dt>Duración</dt><dd id="statDays">0 días</dd></div>
+      <div><dt>Líder actual</dt><dd id="statLeader">-</dd></div>
+      <div><dt>Partidas jugadas</dt><dd id="statGames">0</dd></div>
+    </dl>
+  </div>
+
+  <section class="wrap legacy" aria-labelledby="legacyTitle">
+    <a class="legacy__card" href="https://www.twitch.tv/giiliaras" target="_blank" rel="noopener" aria-describedby="legacyNote">
+      <span class="legacy__photo">
+        <img src="img/campeon-giiliaras.png" alt="Foto de perfil de giiliaras" width="96" height="96" loading="lazy">
+        <svg class="legacy__crown" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 20 L4 6 L11 12 L17 2 L23 12 L30 6 L32 20 Z" fill="currentColor"/></svg>
+      </span>
+      <span class="legacy__text">
+        <span class="eyebrow" id="legacyTitle">Campeón de la edición anterior</span>
+        <span class="legacy__name">giiliaras</span>
+        <span class="legacy__meta">Ganador del <b>DownQChallenge</b> · Edición I · torneo de solos</span>
+      </span>
+      <span class="legacy__cta" id="legacyNote">Ver su canal de Twitch
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </a>
+  </section>
+
+  <section class="wrap shells" aria-labelledby="shellsTitle">
+    <a class="shells__card" href="serf-shells.html">
+      <img src="img/serf-shell.svg" alt="" width="96" height="96">
+      <span>
+        <b id="shellsTitle">SERF SHELLS</b>
+        <span>Un dúo la lanza, a otro le salta en directo y la ruleta elige su castigo.</span>
+      </span>
+      <span class="shells__cta">Ver y lanzar</span>
+    </a>
+  </section>
+
+  <section class="section" id="ranking" aria-labelledby="rankingTitle">
+    <div class="wrap">
+      <div class="section__head">
+        <div>
+          <p class="eyebrow">Clasificación en directo</p>
+          <h2 id="rankingTitle">Ranking de parejas</h2>
+        </div>
+        <label class="search" for="searchInput">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="searchInput" type="search" placeholder="Buscar pareja o jugador" autocomplete="off">
+        </label>
+      </div>
+
+      <p class="sample-note">Datos de ejemplo. Las parejas reales aparecerán aquí cuando se cierren las inscripciones.</p>
+
+      <div class="podium" id="podium"></div>
+
+      <div class="table-wrap">
+        <table class="ladder">
+          <thead>
+            <tr>
+              <th class="c-pos" scope="col">#</th>
+              <th class="c-player" scope="col">Pareja</th>
+              <th class="c-rank" scope="col">Rango</th>
+              <th class="c-lp" scope="col">PRZPOINTS</th>
+              <th class="c-wl" scope="col">V / D</th>
+              <th class="c-wr" scope="col">% Victorias</th>
+              <th class="c-last" scope="col">Últimas 5</th>
+            </tr>
+          </thead>
+          <tbody id="ladderBody"></tbody>
+        </table>
+        <p class="empty" id="emptyState" hidden>Ninguna pareja coincide con la búsqueda.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--rules" id="reglas" aria-labelledby="rulesTitle">
+    <div class="wrap">
+      <p class="eyebrow">Reglas del reto</p>
+      <h2 id="rulesTitle">Cómo funciona</h2>
+      <ol class="steps">
+        <li>
+          <span class="steps__n">1</span>
+          <h3>Apúntate en pareja</h3>
+          <p>Os inscribís de dos en dos, cada uno con una sola cuenta del servidor acordado. La pareja compite como un único equipo: no hay ranking individual.</p>
+        </li>
+        <li>
+          <span class="steps__n">2</span>
+          <h3>Jugad juntos en el plazo</h3>
+          <p>Solo cuentan las clasificatorias Solo/Duo que la pareja juega junta entre la fecha de inicio y la de cierre. Sin smurfs.</p>
+        </li>
+        <li>
+          <span class="steps__n">3</span>
+          <h3>Sube con PRZPOINTS</h3>
+          <p>Todas las parejas empiezan en <b>Hierro IV</b> con 0 puntos. Cada victoria da <b>+30 PRZPOINTS</b> y cada derrota quita <b>-10</b>, igual para todas las cuentas. Con 100 subes de división, con los mismos rangos que en el juego.</p>
+        </li>
+      </ol>
+      <div class="tiebreak">
+        <h3>Cómo se baja</h3>
+        <p>Los PRZPOINTS no bajan de 0. Con 0 puntos no pierdes nada más, salvo que encadenes <b>3 derrotas seguidas</b>: entonces bajas una división y empiezas en ella con 70 PRZPOINTS. De Hierro IV no se baja. Maestro, Gran Maestro y Aspirante no tienen divisiones y también se sube de uno a otro con 100 PRZPOINTS.</p>
+      </div>
+      <div class="tiebreak">
+        <h3>Si hay empate</h3>
+        <p>Con el mismo rango y los mismos PRZPOINTS, gana la pareja con mejor porcentaje de victorias. Si sigue el empate, gana la que haya necesitado menos partidas.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <p><b>DuoDownQChallenge</b> · Torneo de la comunidad. No está afiliado ni respaldado por Riot Games.</p>
+    <button type="button" class="btn btn--ghost btn--sm" id="replayIntro">Ver la intro otra vez</button>
+  </div>
+</footer>
+<!-- APP:END -->
+<script src="js/data.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/music.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

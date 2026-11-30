@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SERF SHELLS · DuoDownQChallenge</title>
+  <meta name="description" content="Lanza una SERF SHELL a otro dúo del DuoDownQChallenge y la ruleta decidirá su castigo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#070a12">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/serf.css">
+</head>
+<body class="serf">
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="index.html" aria-label="DuoDownQChallenge, inicio">
+      <img class="brand__mark" src="img/mark.svg" alt="">
+      <span class="brand__name">DuoDownQ<b>Challenge</b></span>
+    </a>
+    <nav class="nav__links" aria-label="Secciones">
+      <a href="index.html#ranking">Ranking</a>
+      <a class="nav__players" href="jugadores.html">Jugadores</a>
+      <a class="nav__shells is-current" href="serf-shells.html" aria-current="page">Serf Shells</a>
+      <a href="index.html#reglas">Reglas</a>
+      <a class="nav__admin" href="admin.html">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap serf__main">
+  <header class="serf__hero">
+    <img src="img/serf-shell.svg" alt="" width="200" height="200">
+    <div>
+      <h1>SERF SHELLS</h1>
+      <p>Lánzale una a otro dúo: les saldrá en directo en OBS y la ruleta elegirá el castigo que los dos tendrán que cumplir en su siguiente partida.</p>
+    </div>
+  </header>
+
+  <p class="serf__note" id="note" role="alert" hidden></p>
+
+  <form class="serf__card access" id="access" hidden>
+    <h2>Entra con tu enlace</h2>
+    <p>Si juegas el torneo, abre el enlace personal que te ha dado el organizador o pégalo aquí.</p>
+    <div class="access__row">
+      <label class="sr-only" for="accessKey">Enlace personal</label>
+      <input id="accessKey" type="password" placeholder="Pega tu enlace personal" autocomplete="off" required>
+      <button class="btn btn--gold btn--sm" type="submit">Entrar</button>
+    </div>
+  </form>
+
+  <div class="serf__cols" id="player" hidden>
+    <form class="serf__card launch" id="launch">
+      <div class="launch__top">
+        <div>
+          <h2 id="meName"></h2>
+          <p id="mePair"></p>
+        </div>
+        <p class="launch__count"><b id="meShells">0</b><span id="meShellsLabel">SERF SHELLS</span></p>
+      </div>
+
+      <fieldset>
+        <legend>¿A qué dúo?</legend>
+        <div class="targets" id="targets"></div>
+      </fieldset>
+
+      <fieldset id="audioBox">
+        <legend>Mensaje de voz (opcional)</legend>
+        <div class="rec">
+          <button class="btn btn--ghost btn--sm" type="button" id="recBtn">Grabar audio</button>
+          <span class="rec__time" id="recTime" role="status"></span>
+          <audio id="recPlayer" controls hidden></audio>
+          <button class="serf__link" type="button" id="recDelete" hidden>Borrar audio</button>
+        </div>
+        <p class="serf__hint" id="recHint"></p>
+      </fieldset>
+
+      <button class="btn btn--gold launch__send" type="submit" id="sendBtn">Lanzar SERF SHELL</button>
+      <p class="serf__msg" id="launchMsg" role="status"></p>
+    </form>
+
+    <section class="serf__card obsbox" aria-labelledby="obsTitle">
+      <h2 id="obsTitle">Tu OBS</h2>
+      <p class="obsbox__state" id="obsState"></p>
+      <div class="obsbox__actions">
+        <button class="btn btn--gold btn--sm" type="button" id="obsCopy">Copiar enlace de OBS</button>
+        <button class="btn btn--ghost btn--sm" type="button" id="obsTest">Probar</button>
+      </div>
+      <ol>
+        <li>En OBS, añade una fuente <b>Navegador</b> y pega el enlace en <b>URL</b>.</li>
+        <li>Pon <b>1920</b> de ancho y <b>1080</b> de alto.</li>
+        <li>Activa <b>Controlar audio a través de OBS</b> para que se oiga en el directo. Para oírlo tú también, elige <b>Monitorización y salida</b> en las propiedades avanzadas de audio.</li>
+        <li>Deja desactivadas las opciones de apagar la fuente cuando no sea visible y de actualizar el navegador al activarse la escena.</li>
+        <li>Colócala encima de todo. Si usas más escenas, añade <b>esta misma fuente</b> con «Añadir existente», para que el audio no suene dos veces.</li>
+      </ol>
+      <p class="serf__hint">Cada miembro del dúo usa su propio enlace. No enseñes ninguno de tus enlaces en directo.</p>
+      <button class="serf__link" type="button" id="leave">Salir en este navegador</button>
+    </section>
+  </div>
+
+  <div class="serf__cols serf__cols--even">
+    <section class="serf__card" aria-labelledby="feedTitle">
+      <h2 id="feedTitle">Últimos lanzamientos</h2>
+      <ul class="feed" id="feed"></ul>
+    </section>
+    <section class="serf__card" aria-labelledby="listTitle">
+      <h2 id="listTitle">Castigos de la ruleta</h2>
+      <ul class="prizes" id="prizes"></ul>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <p><b>DuoDownQChallenge</b> · Torneo de la comunidad. No está afiliado ni respaldado por Riot Games.</p>
+  </div>
+</footer>
+
+<script src="js/serf-comun.js"></script>
+<script src="js/serf-shells.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jugadores · DuoDownQChallenge</title>
+  <meta name="description" content="Busca a cualquier jugador del DuoDownQChallenge: PRZPOINTS, historial de partidas, runas y builds.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://ddragon.leagueoflegends.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#070a12">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/jugadores.css">
+</head>
+<body class="players">
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="index.html" aria-label="DuoDownQChallenge, inicio">
+      <img class="brand__mark" src="img/mark.svg" alt="">
+      <span class="brand__name">DuoDownQ<b>Challenge</b></span>
+    </a>
+    <nav class="nav__links" aria-label="Secciones">
+      <a href="index.html#ranking">Ranking</a>
+      <a class="nav__players is-current" href="jugadores.html" aria-current="page">Jugadores</a>
+      <a class="nav__shells" href="serf-shells.html">Serf Shells</a>
+      <a href="index.html#reglas">Reglas</a>
+      <a class="nav__admin" href="admin.html">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="finder">
+    <div class="finder__glow" aria-hidden="true"></div>
+    <div class="wrap finder__inner">
+      <p class="eyebrow">Buscador de invocadores</p>
+      <h1 class="finder__title">Jugadores</h1>
+      <form class="finder__form" id="searchForm" role="search">
+        <label class="sr-only" for="riotId">Riot ID</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="riotId" name="id" list="playerList" placeholder="Nombre#TAG" autocomplete="off" spellcheck="false" required>
+        <datalist id="playerList"></datalist>
+        <button class="btn btn--gold btn--sm" type="submit">Buscar</button>
+      </form>
+      <p class="finder__hint" id="finderHint">Escribe el Riot ID tal como sale en el cliente: nombre, almohadilla y tag.</p>
+    </div>
+  </section>
+
+  <div class="wrap players__body">
+    <p class="notice" id="notice" hidden></p>
+
+    <!-- Directorio de inscritos -->
+    <section id="directory" aria-labelledby="dirTitle" hidden>
+      <div class="section__head">
+        <div>
+          <p class="eyebrow">Inscritos</p>
+          <h2 id="dirTitle">Jugadores del torneo</h2>
+        </div>
+      </div>
+      <div class="dir" id="dirList"></div>
+    </section>
+
+    <!-- Perfil -->
+    <section id="profile" aria-live="polite" hidden>
+      <header class="card profile" id="profileHead"></header>
+
+      <div class="profile__grid">
+        <aside class="profile__side">
+          <section class="card side-card" id="ranksCard" aria-labelledby="ranksTitle">
+            <h2 id="ranksTitle" class="side-card__title">Rango en League of Legends</h2>
+            <div id="ranks"></div>
+          </section>
+          <section class="card side-card" aria-labelledby="champsTitle">
+            <h2 id="champsTitle" class="side-card__title">Campeones y builds</h2>
+            <p class="hint" id="champsHint"></p>
+            <div id="champs"></div>
+          </section>
+        </aside>
+
+        <section class="profile__main" aria-labelledby="historyTitle">
+          <div class="history__head">
+            <h2 id="historyTitle" class="side-card__title">Historial de partidas</h2>
+            <div class="tabs" role="tablist" aria-label="Filtrar partidas" id="tabs">
+              <button type="button" role="tab" data-filtro="todas">Todas</button>
+              <button type="button" role="tab" data-filtro="420">Solo/Duo</button>
+              <button type="button" role="tab" data-filtro="440">Flexible</button>
+              <button type="button" role="tab" data-filtro="torneo">Torneo</button>
+            </div>
+          </div>
+          <div id="matches"></div>
+          <p class="empty card" id="noMatches" hidden></p>
+          <button class="btn btn--ghost btn--sm more" type="button" id="moreBtn" hidden>Cargar más partidas</button>
+        </section>
+      </div>
+    </section>
+
+    <div class="loader" id="loader" hidden><span></span>Consultando a Riot…</div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <p><b>DuoDownQChallenge</b> · Torneo de la comunidad. No está afiliado ni respaldado por Riot Games. Imágenes del juego: Data Dragon de Riot Games.</p>
+  </div>
+</footer>
+
+<script src="js/jugadores.js"></script>
+</body>
+</html>

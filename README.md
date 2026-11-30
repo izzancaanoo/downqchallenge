@@ -1,0 +1,81 @@
+# DuoDownQChallenge
+
+Web del torneo de clasificatoria Solo/Duo.
+
+## Arrancar la web con el servidor
+Hace falta Node.js 18 o superior.
+1. Copia `.env.example` como `.env` y rellena `ADMIN_PASSWORD` y `RIOT_API_KEY`.
+2. `node server.js`
+3. Web: http://localhost:3000 · Panel de admin: http://localhost:3000/admin.html (botón «Admin» arriba).
+
+El servidor guarda todo en `data/torneo.json` y busca partidas en Riot cada `SYNC_MINUTES` minutos.
+Solo cuentan las clasificatorias Solo/Duo (cola 420) en las que **los dos** miembros de la pareja juegan
+en el mismo equipo, empezadas entre las fechas del reto. Las partidas repetidas (remake) no cuentan.
+
+La web está en `public/`, que es lo único que se reparte. El código del servidor, `.env` y `data/` quedan fuera.
+
+### Con Live Server
+1. En «Run and Debug» elige **Servidor para Live Server** y pulsa F5.
+2. Pulsa **Go Live**: todas las páginas funcionan en http://127.0.0.1:5500 y se recargan al guardar cambios.
+
+Live Server reparte solo `public/` y reenvía `/api` al puerto 3000 (`.vscode/settings.json`). Si cambias `PORT` en `.env`,
+cámbialo también ahí. Live Server se abre a toda la red local: no lo uses en redes wifi que no sean de confianza, y no
+vuelvas a poner `/` como carpeta raíz, porque se podría leer `data/`.
+
+Con el servidor apagado, la portada enseña los datos de ejemplo de `public/js/data.js` y las demás páginas avisan.
+
+## Panel de admin
+- Pegar una clave nueva de Riot: se prueba, se guarda en `.env` y se usa al momento sin reiniciar. Con claves de desarrollo
+  muestra una cuenta atrás de 24 h desde que la pegas (en naranja cuando quedan menos de 2 h).
+- Añadir, editar y borrar parejas con el Riot ID de cada miembro (`Nombre#TAG`).
+- Cambiar las fechas del reto.
+- «Buscar partidas ahora» para no esperar a la búsqueda automática.
+- Ver las partidas de cada pareja, quitar una detectada por error (no vuelve a contarse) o añadir victorias/derrotas a mano.
+
+## Buscador de jugadores
+`jugadores.html` (botón «Jugadores» arriba): buscas un Riot ID y ves su perfil al estilo de las webs de estadísticas,
+con el diseño del torneo:
+- Pareja, rango del torneo y PRZPOINTS; en cada partida del torneo, cuántos PRZPOINTS dio y si subió o bajó.
+- Rango real de LoL (Solo/Duo y Flexible).
+- Historial con filtros (todas, Solo/Duo, Flexible, torneo): campeón, KDA, CS, daño, visión, objetos, hechizos, runas
+  y los 10 jugadores; al desplegar, el marcador completo y la página de runas.
+- Campeones más jugados con su build habitual (objetos, hechizos y runas) calculada con las partidas cargadas.
+
+Por defecto solo se puede buscar a los inscritos (`BUSCAR_CUALQUIERA=false` en `.env`), para no gastar el límite de la
+clave personal. Las partidas se guardan en `data/partidas/` y no se vuelven a pedir a Riot.
+Las imágenes vienen de Data Dragon, el repositorio oficial de Riot.
+
+## SERF SHELLS
+Un jugador le lanza una concha a otro dúo: a los dos miembros les sale en OBS con un mensaje de voz opcional (10 s)
+y una ruleta elige el mismo castigo para ambos.
+- **Admin** (sección «Serf Shells» del panel): dar y quitar conchas a cada jugador, copiar o cambiar sus enlaces, probar
+  su OBS, editar los castigos (de 2 a 16), pausar lanzamientos o audios, y marcar como cumplido, anular o borrar un audio.
+- **Jugadores** (`serf-shells.html`): entran con su enlace personal, lanzan y copian su enlace de OBS.
+- **OBS** (`obs.html`): fuente «Navegador» de 1920×1080. Si OBS está cerrado u oculto, el aviso espera.
+- Cada jugador tiene dos claves: la personal (para lanzar) y la de OBS (solo recibe). Son secretas. Si en una pareja se
+  cambia a un jugador, el nuevo empieza con enlaces nuevos y 0 conchas.
+- El código del servidor está en `serf.js`; los datos, en `data/torneo.json`, y los audios, en `data/audios/`.
+- Para que lo usen los demás, la web tiene que estar en internet **con HTTPS**: sin él no se puede grabar con el micrófono.
+  Si hay un proxy delante, tiene que permitir conexiones largas (SSE) y peticiones de 1 MB.
+
+## Subirlo a internet
+Cualquier sitio que ejecute Node sirve (un VPS, Railway, Render, Fly.io…). Pon `HOST=0.0.0.0`,
+las variables de `.env` en el panel del proveedor y usa HTTPS para que la contraseña no viaje en claro.
+`data/torneo.json` tiene que estar en un disco persistente, o se perderá al reiniciar.
+
+## Qué editar
+- `public/js/rules.js`: reglas de PRZPOINTS y rangos (las usan la web y el servidor). El torneo es solo por parejas. Reglas:
+  - Todas las parejas empiezan en Hierro IV con 0 PRZPOINTS. Rangos iguales que en LoL (Hierro … Aspirante).
+  - Victoria +30, derrota -10. Con 100 PRZPOINTS se sube de división (lo que sobra se conserva).
+  - Los PRZPOINTS no bajan de 0. Con 0, una derrota solo hace bajar de división si es la 3.ª seguida; se empieza en la división de abajo con 70.
+  - De Hierro IV no se baja. Maestro, Gran Maestro y Aspirante no tienen divisiones (también 100 para pasar al siguiente).
+  - Orden: rango y PRZPOINTS; empate → % de victorias; luego menos partidas.
+  - En la consola del navegador, `DDQRules.simulate("VVDDD")` muestra cómo queda un historial.
+- `public/js/data.js`: solo datos de ejemplo para ver la web sin servidor. Los datos reales están en `data/torneo.json`.
+- `data/torneo.json`: lo crea el servidor; las puntuaciones (`config.puntos`) se cambian ahí.
+- `public/css/styles.css`: colores y tipografías (variables al principio del archivo).
+- `public/js/intro.js`: la animación de bienvenida (dura unos 4,5 s; se puede saltar con el botón, Esc o Enter).
+- `public/img/`: identidad del torneo.
+  - `logo.svg` / `logo.png`: escudo completo (corona, laurel y cinta).
+  - `mark.svg`: versión reducida (solo el escudo), usada como favicon y en la barra superior.
+  - `banner.svg` / `banner.png`: cabecera de 1500×500 para Discord, Twitter, etc. Si cambian las fechas, edita el texto de abajo en `banner.svg`.
