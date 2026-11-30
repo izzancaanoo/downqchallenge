@@ -106,9 +106,10 @@ window.Voz = (function () {
       chain(src, filter(ctx, "highpass", 600, 1.2), gain(ctx, 2), dist, filter(ctx, "lowpass", 3000, 1.5), filter(ctx, "highpass", 500), out);
     } },
     { id: "cueva", nombre: "Cueva", cola: 1.8, conecta: function (ctx, src, out) {
-      chain(src, out);
-      echo(ctx, src, out, 0.28, 0.55, 0.65);
-      echo(ctx, src, out, 0.11, 0.45, 0.3);
+      chain(src, gain(ctx, 0.7), out);
+      echo(ctx, src, out, 0.31, 0.6, 1);
+      echo(ctx, src, out, 0.19, 0.55, 0.8);
+      echo(ctx, src, out, 0.07, 0.5, 0.5);
     } },
     { id: "agua", nombre: "Bajo el agua", conecta: function (ctx, src, out) {
       var f = filter(ctx, "lowpass", 650, 6);
@@ -127,12 +128,20 @@ window.Voz = (function () {
     return { rms: Math.sqrt(sum / Math.max(1, x.length)), peak: peak };
   }
 
-  // Deja el efecto al mismo volumen que la voz original, sin saturar, y evita el chasquido del final
+  // Suaviza solo los picos, para poder subir el volumen sin saturar
+  function limit(v) {
+    var a = Math.abs(v), knee = 0.6, top = 0.97;
+    return a <= knee ? v : Math.sign(v) * (knee + (top - knee) * Math.tanh((a - knee) / (top - knee)));
+  }
+
+  // Deja el efecto a un volumen parecido al de la voz original y evita el chasquido del final
   function finish(x, original, rate) {
     var a = level(original), b = level(x);
-    var g = b.rms > 1e-5 ? Math.min(a.rms / b.rms * Math.sqrt(original.length / x.length), 0.97 / b.peak) : 1;
+    // Si la voz se oye y el resultado no, algo ha fallado en este navegador: mejor avisar que enviar un audio mudo
+    if (a.rms > 1e-3 && !(b.rms > a.rms * 0.01)) throw new Error("El efecto ha salido mudo");
+    var g = b.rms > 1e-5 ? a.rms / b.rms * Math.sqrt(original.length / x.length) : 1;
     var fade = Math.min(x.length, Math.round(rate * 0.02));
-    for (var i = 0; i < x.length; i++) x[i] *= g * Math.min(1, (x.length - 1 - i) / fade);
+    for (var i = 0; i < x.length; i++) x[i] = limit(x[i] * g) * Math.min(1, (x.length - 1 - i) / fade);
     return x;
   }
 
@@ -145,8 +154,11 @@ window.Voz = (function () {
       if (!fx.conecta) return x;
       var total = Math.min(voice.length + Math.round((fx.cola || 0) * rate), Math.floor(maxSeconds * rate));
       var ctx = new OfflineAudioContext(1, total, rate), src = ctx.createBufferSource();
-      src.buffer = ctx.createBuffer(1, x.length, rate);
-      src.buffer.getChannelData(0).set(x);
+      // La voz se copia ANTES de asignar el buffer: Firefox se queda con lo que haya en ese momento, y si está
+      // vacío el efecto sale mudo (Chromium lo acepta en cualquier orden)
+      var buffer = ctx.createBuffer(1, x.length, rate);
+      buffer.getChannelData(0).set(x);
+      src.buffer = buffer;
       fx.conecta(ctx, src, ctx.destination);
       src.start();
       return ctx.startRendering().then(function (b) { return b.getChannelData(0); });
