@@ -1,5 +1,5 @@
 /*
- * Servidor del DuoDownQChallenge. Sin dependencias: solo Node.js 18 o superior.
+ * Servidor del DuoDownQChallenge. Sin dependencias: solo Node.js 22 o superior.
  *
  *   node server.js
  *
@@ -24,8 +24,16 @@ const WEB = path.join(ROOT, "public");
 loadEnv(path.join(ROOT, ".env"));
 
 const PORT = Number(process.env.PORT) || 3000;
-const HOST = process.env.HOST || "127.0.0.1";
-let RIOT_KEY = (process.env.RIOT_API_KEY || "").trim(); // se puede cambiar desde el panel de admin
+// En Railway la web recibe las visitas desde fuera; en tu ordenador solo se abre para ti
+const EN_RAILWAY = Boolean(process.env.RAILWAY_PROJECT_ID);
+const HOST = process.env.HOST || (EN_RAILWAY ? "0.0.0.0" : "127.0.0.1");
+// Datos que tienen que sobrevivir a las actualizaciones: en Railway, el volumen
+const VOLUMEN = process.env.RAILWAY_VOLUME_MOUNT_PATH || "";
+const DATA_DIR = path.resolve(process.env.DATA_DIR || VOLUMEN || path.join(ROOT, "data"));
+const SIN_VOLUMEN = EN_RAILWAY && !VOLUMEN;
+// En Railway no hay .env: la clave que se pega en el panel se guarda en el volumen y manda sobre la variable
+const KEY_FILE = path.join(DATA_DIR, "clave-riot.txt");
+let RIOT_KEY = ((EN_RAILWAY && readText(KEY_FILE)) || process.env.RIOT_API_KEY || "").trim(); // se puede cambiar desde el panel de admin
 const ENV_FILE = path.join(ROOT, ".env");
 const DEV_KEY_HOURS = 24; // las claves de desarrollo caducan 24 h después de generarlas
 const RIOT_REGION = (process.env.RIOT_REGION || "europe").trim(); // europe, americas, asia, sea
@@ -37,12 +45,16 @@ const RIOT_PLATFORM_BASE = (process.env.RIOT_API_URL || "https://" + RIOT_PLATFO
 const BUSCAR_CUALQUIERA = /^(1|true|si|sí)$/i.test(process.env.BUSCAR_CUALQUIERA || "");
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SYNC_MINUTES = Math.max(2, Number(process.env.SYNC_MINUTES) || 10);
-const DATA_FILE = path.join(ROOT, "data", "torneo.json");
+const DATA_FILE = path.join(DATA_DIR, "torneo.json");
 
 const RANKED_SOLO_DUO = 420; // queueId de clasificatoria Solo/Duo
 const SESSION_HOURS = 12;
 
 /* ---------------------------------------------------------------- .env */
+
+function readText(file) {
+  try { return fs.readFileSync(file, "utf8"); } catch { return ""; }
+}
 
 function loadEnv(file) {
   let text;
@@ -108,7 +120,7 @@ const save = () => saveData(DB);
 // SERF SHELLS: saldo, enlaces secretos, lanzamientos y avisos en directo para OBS
 const serf = createSerf({
   DB, save, send, readBody, isAdmin, badRequest,
-  audioDir: path.join(ROOT, "data", "audios")
+  audioDir: path.join(DATA_DIR, "audios")
 });
 
 function history(p) {
@@ -155,6 +167,7 @@ function publicView() {
 function adminView() {
   const cfg = DB.config.puntos;
   return {
+    sinVolumen: SIN_VOLUMEN,
     riotConfigurado: Boolean(RIOT_KEY),
     clave: keyInfo(),
     riotClave: keyState,
@@ -251,7 +264,7 @@ async function cached(key, ttlMs, fn) {
 }
 
 // Las partidas terminadas no cambian nunca: se guardan en disco y no se vuelven a pedir
-const MATCH_DIR = path.join(ROOT, "data", "partidas");
+const MATCH_DIR = path.join(DATA_DIR, "partidas");
 async function getMatch(id) {
   if (!/^[A-Z0-9]+_\d+$/.test(id)) return null;
   const file = path.join(MATCH_DIR, id + ".json");
@@ -495,6 +508,20 @@ async function playerProfile(riotId, filtro, inicio) {
   };
 }
 
+// Detrás del proxy de Railway todas las visitas llegan desde la misma IP; la real viene en X-Real-IP.
+// Fuera de Railway no se hace caso de esa cabecera, porque cualquiera podría inventársela.
+function clientIp(req) {
+  return (EN_RAILWAY && String(req.headers["x-real-ip"] || "").trim()) || req.socket.remoteAddress;
+}
+
+// Los contadores por IP se vacían solos para no crecer sin límite
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, list] of lookups) if (!list.some(t => t > now - 60e3)) lookups.delete(ip);
+  for (const [ip, f] of failedLogins) if (f.until < now) failedLogins.delete(ip);
+  for (const [token, exp] of sessions) if (exp < now) sessions.delete(token);
+}, 10 * 60e3).unref();
+
 const lookups = new Map(); // ip -> marcas de tiempo, para que nadie agote el límite de Riot
 function allowLookup(ip) {
   const now = Date.now();
@@ -520,8 +547,13 @@ async function checkKey(key) {
   throw new Error("Riot respondió " + res.status + " al probar la clave");
 }
 
-// Guarda la clave en .env (cambiando solo la línea RIOT_API_KEY) para que sobreviva a un reinicio
+// Guarda la clave para que sobreviva a un reinicio: en Railway, en el volumen; si no, en la línea RIOT_API_KEY de .env
 function writeEnvKey(key) {
+  if (EN_RAILWAY) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(KEY_FILE, key, { mode: 0o600 });
+    return;
+  }
   let text = "";
   try { text = fs.readFileSync(ENV_FILE, "utf8"); } catch {}
   text = /^RIOT_API_KEY=.*$/m.test(text)
@@ -604,7 +636,9 @@ function serveStatic(req, res, pathname) {
   const file = path.join(WEB, ...segments);
   fs.readFile(file, (err, buf) => {
     if (err) return send(res, 404, { error: "No encontrado" });
-    res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-cache" });
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN", "Referrer-Policy": "same-origin"
+    });
     res.end(buf);
   });
 }
@@ -702,13 +736,13 @@ async function handleApi(req, res, pathname) {
     const filtro = Object.prototype.hasOwnProperty.call(FILTERS, q.get("filtro")) ? q.get("filtro") : "todas";
     const inicio = Math.min(Math.max(0, parseInt(q.get("inicio"), 10) || 0), 90);
     if (!RIOT_KEY) return send(res, 503, { error: "El servidor no tiene clave de Riot configurada." });
-    if (!allowLookup(req.socket.remoteAddress)) return send(res, 429, { error: "Demasiadas búsquedas seguidas. Espera un minuto." });
+    if (!allowLookup(clientIp(req))) return send(res, 429, { error: "Demasiadas búsquedas seguidas. Espera un minuto." });
     try { return send(res, 200, await playerProfile(riotId, filtro, inicio)); }
     catch (e) { if (!e.status) e.status = 502; throw e; } // errores de Riot: se enseña el motivo
   }
 
   if (pathname === "/api/admin/login" && method === "POST") {
-    const ip = req.socket.remoteAddress;
+    const ip = clientIp(req);
     const f = failedLogins.get(ip);
     if (f && f.n >= 5 && f.until > Date.now()) return send(res, 429, { error: "Demasiados intentos. Espera unos minutos." });
     if (!ADMIN_PASSWORD) return send(res, 503, { error: "Falta ADMIN_PASSWORD en .env" });
@@ -889,7 +923,11 @@ server.on("error", e => {
   process.exit(1);
 });
 
+// Railway avisa así antes de cada actualización. Los datos se guardan en cada cambio: se puede cerrar ya
+process.on("SIGTERM", () => process.exit(0));
+
 server.listen(PORT, HOST, () => {
+  if (SIN_VOLUMEN) console.warn("AVISO: este servicio de Railway no tiene volumen. Los datos se BORRARÁN en la próxima actualización.");
   console.log("DuoDownQChallenge en http://" + (HOST === "0.0.0.0" ? "localhost" : HOST) + ":" + PORT);
   console.log("Panel de admin:   http://" + (HOST === "0.0.0.0" ? "localhost" : HOST) + ":" + PORT + "/admin.html");
   if (!ADMIN_PASSWORD) console.warn("AVISO: falta ADMIN_PASSWORD en .env, el panel de admin no dejará entrar.");

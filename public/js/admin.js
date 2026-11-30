@@ -88,12 +88,13 @@
 
   function render(s) {
     state = s;
+    $("noVolume").hidden = !s.sinVolumen;
 
     var every = " · región " + esc(s.region) + " · se buscan partidas cada " + s.cadaMinutos + " min";
     $("riotStatus").innerHTML = !s.riotConfigurado
-      ? '<b class="bad">Sin clave de Riot.</b> Añade <code>RIOT_API_KEY</code> en el archivo <code>.env</code> y reinicia el servidor.'
+      ? '<b class="bad">Sin clave de Riot.</b> Pégala en el recuadro de abajo.'
       : s.riotClave === "rechazada"
-        ? '<b class="bad">Riot rechaza la clave.</b> Ha caducado o está mal copiada: genera otra, ponla en <code>.env</code> y reinicia el servidor.'
+        ? '<b class="bad">Riot rechaza la clave.</b> Ha caducado o está mal copiada: genera otra y pégala en el recuadro de abajo.'
         : s.riotClave === "ok"
           ? '<b class="ok">Clave de Riot válida</b>' + every
           : '<b>Comprobando la clave de Riot…</b>' + every;

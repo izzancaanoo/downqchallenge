@@ -47,6 +47,9 @@
   </form>
 
   <div id="panel" hidden>
+    <p class="notice notice--error" id="noVolume" hidden>
+      <b>Los datos se borrarán en la próxima actualización.</b> A este servicio de Railway le falta un volumen: añádelo con la ruta <code>/data</code> antes de inscribir parejas.
+    </p>
     <!-- Estado de Riot -->
     <section class="card status" aria-labelledby="statusTitle">
       <div>
@@ -80,7 +83,7 @@
       </div>
       <label class="check"><input type="checkbox" name="personal"> Es una Personal API Key (no caduca)</label>
       <p class="form-msg" role="alert"></p>
-      <p class="hint">Las claves de desarrollo caducan 24 h después de generarlas en <a href="https://developer.riotgames.com" target="_blank" rel="noopener">developer.riotgames.com</a>. El contador empieza al pegarla aquí, así que pégala justo después de pulsar «Regenerate API Key». Se guarda en <code>.env</code> y se usa al momento, sin reiniciar.</p>
+      <p class="hint">Las claves de desarrollo caducan 24 h después de generarlas en <a href="https://developer.riotgames.com" target="_blank" rel="noopener">developer.riotgames.com</a>. El contador empieza al pegarla aquí, así que pégala justo después de pulsar «Regenerate API Key». Se guarda en el servidor y se usa al momento, sin reiniciar.</p>
     </form>
 
     <!-- Fechas -->

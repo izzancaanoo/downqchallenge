@@ -3,7 +3,7 @@
 Web del torneo de clasificatoria Solo/Duo.
 
 ## Arrancar la web con el servidor
-Hace falta Node.js 18 o superior.
+Hace falta Node.js 22 o superior.
 1. Copia `.env.example` como `.env` y rellena `ADMIN_PASSWORD` y `RIOT_API_KEY`.
 2. `node server.js`
 3. Web: http://localhost:3000 · Panel de admin: http://localhost:3000/admin.html (botón «Admin» arriba).
@@ -58,10 +58,18 @@ y una ruleta elige el mismo castigo para ambos.
 - Para que lo usen los demás, la web tiene que estar en internet **con HTTPS**: sin él no se puede grabar con el micrófono.
   Si hay un proxy delante, tiene que permitir conexiones largas (SSE) y peticiones de 1 MB.
 
-## Subirlo a internet
-Cualquier sitio que ejecute Node sirve (un VPS, Railway, Render, Fly.io…). Pon `HOST=0.0.0.0`,
-las variables de `.env` en el panel del proveedor y usa HTTPS para que la contraseña no viaje en claro.
-`data/torneo.json` tiene que estar en un disco persistente, o se perderá al reiniciar.
+## Publicarla en Railway
+Netlify solo sirve para páginas estáticas y funciones cortas, así que no puede ejecutar `server.js`. En Railway funciona todo:
+1. **New Project** → elige este repositorio de GitHub. Railway lo arranca con `npm start`.
+2. Añade un **volumen** al servicio con la ruta `/data`. **Sin él se pierden los datos en cada actualización.**
+3. En **Variables** del servicio: `ADMIN_PASSWORD` (larga, con letras y símbolos). Opcionales: `RIOT_REGION`,
+   `RIOT_PLATFORM`, `SYNC_MINUTES` y `BUSCAR_CUALQUIERA`. No hace falta poner ni `HOST` ni `PORT`.
+4. En **Settings → Networking**, pulsa **Generate Domain**. La dirección ya lleva HTTPS.
+5. Entra en `/admin.html`, pega la clave de Riot, añade las parejas y copia desde ahí los enlaces de SERF SHELLS.
+
+Cada `git push` a `main` actualiza la web, con un corte de unos segundos: no lo hagas en mitad del torneo. La clave de Riot
+pegada en el panel se guarda en el volumen y tiene prioridad sobre la variable `RIOT_API_KEY`. Los datos de tu ordenador
+y los de Railway son independientes. No pongas más de una réplica: el servidor guarda el estado en memoria.
 
 ## Qué editar
 - `public/js/rules.js`: reglas de PRZPOINTS y rangos (las usan la web y el servidor). El torneo es solo por parejas. Reglas:
