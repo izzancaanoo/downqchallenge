@@ -53,7 +53,8 @@ y una ruleta elige el mismo castigo para ambos.
 - **Admin** (sección «Serf Shells» del panel): dar y quitar conchas a cada dúo; dar castigos a uno o a los dos y quitárselos
   a cada uno; copiar, cambiar y probar enlaces; editar la ruleta (de 2 a 16 castigos); pausar lanzamientos o audios; y
   terminar, reactivar o anular lanzamientos y borrar sus audios.
-- **Jugadores** (`serf-shells.html`): entran con su enlace personal, lanzan, ven sus castigos y copian el enlace de OBS.
+- **Jugadores** (`serf-shells.html`): entran con su enlace personal, graban un mensaje con efectos de voz
+  (`public/js/voz.js`), lo escuchan tal como sonará, lanzan, ven sus castigos y copian el enlace de OBS.
 - **OBS** (`obs.html`): fuente «Navegador» de 1920×1080. Arriba a la izquierda salen los castigos activos, qué hay que
   hacer y quién los tiene. Cada OBS se identifica aparte, así que si uno está cerrado u oculto, el aviso le espera.
 - Los enlaces son secretos. Al cambiar a un jugador de la pareja o su enlace personal, cambia también el de OBS del dúo.

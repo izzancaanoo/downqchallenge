@@ -49,7 +49,18 @@
 .target input:checked + span { border-color: var(--gold); background: rgba(226, 182, 92, 0.14); box-shadow: 0 0 0 1px var(--gold); }
 .target input:focus-visible + span { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
 .rec { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.rec audio { width: min(300px, 100%); height: 40px; color-scheme: dark; }
+.voice { display: grid; gap: 10px; margin-top: 16px; }
+.voice__label { font: 600 0.95rem/1.2 var(--ui); }
+.voice__label ~ .voice__label { margin-top: 6px; }
+.voice audio { width: min(420px, 100%); height: 44px; color-scheme: dark; }
+.fx { display: flex; flex-wrap: wrap; gap: 8px; }
+.fx__item { position: relative; cursor: pointer; }
+.fx__item input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.fx__item span { display: block; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--ink-3); font: 600 0.9rem/1.2 var(--ui); }
+.fx__item input:hover + span { border-color: var(--arc); }
+.fx__item input:checked + span { border-color: var(--arc); background: rgba(95, 212, 230, 0.16); color: var(--arc); box-shadow: 0 0 0 1px var(--arc); }
+.fx__item input:focus-visible + span { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.fx__item input:disabled + span { opacity: 0.5; }
 .rec__time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .rec__time:empty { display: none; }
 

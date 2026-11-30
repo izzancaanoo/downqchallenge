@@ -76,8 +76,13 @@
         <div class="rec">
           <button class="btn btn--ghost btn--sm" type="button" id="recBtn">Grabar audio</button>
           <span class="rec__time" id="recTime" role="status"></span>
-          <audio id="recPlayer" controls hidden></audio>
           <button class="serf__link" type="button" id="recDelete" hidden>Borrar audio</button>
+        </div>
+        <div class="voice" id="voiceBox" hidden>
+          <p class="voice__label" id="fxLabel">Elige un efecto de voz</p>
+          <div class="fx" id="fxList" role="radiogroup" aria-labelledby="fxLabel"></div>
+          <p class="voice__label">Escúchalo: así sonará en OBS</p>
+          <audio id="recPlayer" controls aria-label="Mensaje de voz con el efecto elegido"></audio>
         </div>
         <p class="serf__hint" id="recHint"></p>
       </fieldset>
@@ -125,6 +130,7 @@
 </footer>
 
 <script src="js/serf-comun.js"></script>
+<script src="js/voz.js"></script>
 <script src="js/serf-shells.js"></script>
 </body>
 </html>

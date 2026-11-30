@@ -3,7 +3,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = Serf.esc, STORE = "ddq-serf-clave";
   var key = "", me = null, info = null;
-  var clip = null;    // { base64, url } del audio listo para enviar
+  var voice = null;   // la grabación original (muestras), para poder cambiar de efecto sin volver a grabar
+  var effect = "normal";
+  var clip = null;    // { base64, url } del audio final, ya con el efecto: el que se escucha y se envía
   var attempt = null; // identifica este lanzamiento, para que repetir la petición no gaste otra concha
   var sending = false;
 
@@ -69,7 +71,7 @@
     key = "";
     me = null;
     stored("");
-    dropClip();
+    dropVoice();
     round++;
     $("access").hidden = false;
     $("player").hidden = true;
@@ -116,20 +118,22 @@
     if (prev) document.querySelectorAll("#targets input").forEach(function (r) { if (r.value === prev.id) r.checked = true; });
 
     $("audioBox").hidden = !info.audio;
-    if (!info.audio) dropClip();
+    if (!info.audio && (recording || voice)) { stopRecording(); dropVoice(); }
     updateSend();
   }
 
   function updateSend() {
     if (!me) return;
     var t = selected(), b = $("sendBtn");
-    b.disabled = sending || recording || !info.activo || me.shells < 1 || !t;
+    b.disabled = sending || recording || recBusy || !info.activo || me.shells < 1 || !t;
     b.textContent = sending ? "Lanzando…"
+      : recording || recBusy ? "Termina primero el audio"
       : !info.activo ? "Lanzamientos pausados"
       : me.shells < 1 ? "A tu dúo no le quedan SERF SHELLS"
       : t ? "Lanzar a " + t.nombre : "Elige un dúo";
     $("recBtn").disabled = sending || recBusy;
     $("recDelete").disabled = sending;
+    document.querySelectorAll("#fxList input").forEach(function (r) { r.disabled = sending; });
   }
   $("targets").addEventListener("change", function () { attempt = null; message(""); updateSend(); });
 
@@ -142,19 +146,76 @@
     $("recHint").textContent = "Aquí no se puede usar el micrófono: hace falta abrir la web con HTTPS en un navegador actual. Puedes lanzar sin audio.";
   }
 
+  var job = 0; // cada audio que se prepara lleva un número: si se borra o se cambia de efecto, el anterior se descarta
+
   function dropClip() {
     if (clip) URL.revokeObjectURL(clip.url);
     clip = null;
     attempt = null;
     $("recPlayer").pause();
     $("recPlayer").removeAttribute("src");
-    $("recPlayer").hidden = $("recDelete").hidden = true;
+    $("recPlayer").load();
+  }
+  function setEffect(id) {
+    effect = id;
+    document.querySelectorAll("#fxList input").forEach(function (r) { r.checked = r.value === id; });
+  }
+  function dropVoice() {
+    job++;
+    if (voice || clip) recBusy = false; // lo que se estuviera preparando ya no se usa
+    voice = null;
+    dropClip();
+    $("voiceBox").hidden = $("recDelete").hidden = true;
     $("recTime").textContent = "";
-    $("recBtn").textContent = "Grabar audio";
+    if (!recording) $("recBtn").textContent = "Grabar audio";
   }
 
-  // Cada navegador graba en un formato distinto: se pasa todo a WAV, que suena en cualquier OBS
-  function toWav(blob, rate, seconds) {
+  // Aplica el efecto a la grabación original y deja listo el audio que se escucha y se envía
+  function makeClip(play) {
+    var mine = ++job;
+    recBusy = true;
+    dropClip();
+    $("recTime").textContent = "Preparando el audio…";
+    updateSend();
+    return Voz.aplicar(voice, info.frecuencia, effect, info.segundos).then(function (samples) {
+      var wav = toWav(samples, info.frecuencia);
+      return toBase64(wav).then(function (base64) {
+        if (mine !== job) return;
+        recBusy = false;
+        clip = { base64: base64, url: URL.createObjectURL(wav) };
+        $("recPlayer").src = clip.url;
+        $("voiceBox").hidden = $("recDelete").hidden = false;
+        $("recTime").textContent = "";
+        $("recBtn").textContent = "Grabar otra vez";
+        if (play) $("recPlayer").play().catch(function () { /* si el navegador no deja, queda el botón de reproducir */ });
+        updateSend();
+      });
+    }).catch(function () {
+      if (mine !== job) return;
+      if (effect === "normal") { recordingFailed(); return; }
+      setEffect("normal");
+      return makeClip(false).then(function () { if (clip) $("recTime").textContent = "Ese efecto no funciona en este navegador. Se usará tu voz normal."; });
+    });
+  }
+  function recordingFailed() {
+    recBusy = false;
+    dropVoice();
+    $("recTime").textContent = "No se pudo preparar el audio. Prueba a grabarlo otra vez.";
+    updateSend();
+  }
+
+  $("fxList").innerHTML = Voz.efectos.map(function (e) {
+    return '<label class="fx__item"><input type="radio" name="efecto" value="' + esc(e.id) + '"' + (e.id === effect ? " checked" : "") + "><span>" + esc(e.nombre) + "</span></label>";
+  }).join("");
+  $("fxList").addEventListener("change", function (e) {
+    setEffect(e.target.value);
+    message("");
+    if (voice) makeClip(true);
+  });
+
+  // Cada navegador graba en un formato distinto: se pasa todo a muestras (mono) para aplicar los efectos
+  // y después a WAV, que suena en cualquier OBS
+  function toSamples(blob, rate, seconds) {
     var AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
     return blob.arrayBuffer()
       .then(function (buf) { return ctx.decodeAudioData(buf); })
@@ -166,16 +227,17 @@
         src.connect(off.destination);
         src.start();
         return off.startRendering();
-      }).then(function (out) {
-        var pcm = out.getChannelData(0), v = new DataView(new ArrayBuffer(44 + pcm.length * 2));
-        var str = function (o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-        str(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); str(8, "WAVEfmt ");
-        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-        v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-        str(36, "data"); v.setUint32(40, pcm.length * 2, true);
-        for (var i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 32767, true);
-        return new Blob([v], { type: "audio/wav" });
-      });
+      }).then(function (out) { return out.getChannelData(0); });
+  }
+  function toWav(pcm, rate) {
+    var v = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+    var str = function (o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    str(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); str(8, "WAVEfmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, "data"); v.setUint32(40, pcm.length * 2, true);
+    for (var i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 32767, true);
+    return new Blob([v], { type: "audio/wav" });
   }
   function toBase64(blob) {
     return new Promise(function (resolve, reject) {
@@ -187,7 +249,7 @@
   }
 
   function startRecording() {
-    dropClip();
+    dropVoice();
     message("");
     recBusy = true;
     updateSend();
@@ -209,18 +271,16 @@
         $("recTime").textContent = "Preparando el audio…";
         $("recBtn").textContent = "Grabar audio";
         updateSend();
-        toWav(new Blob(chunks, { type: rec.mimeType }), info.frecuencia, info.segundos).then(function (wav) {
-          return toBase64(wav).then(function (base64) {
-            if (usedKey !== key) return; // ha salido mientras se preparaba
-            clip = { base64: base64, url: URL.createObjectURL(wav) };
-            $("recPlayer").src = clip.url;
-            $("recPlayer").hidden = $("recDelete").hidden = false;
+        toSamples(new Blob(chunks, { type: rec.mimeType }), info.frecuencia, info.segundos).then(function (samples) {
+          if (usedKey !== key || !info.audio) { // ha salido, o se han desactivado los audios, mientras se preparaba
+            recBusy = false;
             $("recTime").textContent = "";
-            $("recBtn").textContent = "Grabar otra vez";
-          });
-        }).catch(function () {
-          $("recTime").textContent = "No se pudo preparar el audio. Prueba a grabarlo otra vez.";
-        }).finally(function () { recBusy = false; updateSend(); });
+            updateSend();
+            return;
+          }
+          voice = samples;
+          return makeClip(false);
+        }).catch(recordingFailed);
       };
       recording = rec;
       recBusy = false;
@@ -236,22 +296,26 @@
   function stopRecording() { if (recording && recording.state === "recording") recording.stop(); }
 
   $("recBtn").addEventListener("click", function () { if (recording) stopRecording(); else startRecording(); });
-  $("recDelete").addEventListener("click", function () { dropClip(); $("recBtn").focus(); });
+  $("recDelete").addEventListener("click", function () { dropVoice(); updateSend(); $("recBtn").focus(); });
 
   /* ---------- Acciones ---------- */
+
+  function effectName() { return Voz.efectos.filter(function (e) { return e.id === effect; })[0].nombre; }
 
   $("launch").addEventListener("submit", function (e) {
     e.preventDefault();
     var t = selected();
     if (!t || $("sendBtn").disabled) return;
-    if (!confirm("¿Lanzar una SERF SHELL a «" + t.nombre + "»" + (clip ? " con tu mensaje de voz" : " sin mensaje de voz") + "? No se puede deshacer.")) return;
+    if (!confirm("¿Lanzar una SERF SHELL a «" + t.nombre + "»" + (!clip ? " sin mensaje de voz" : " con tu mensaje de voz" + (effect === "normal" ? "" : " y el efecto «" + effectName() + "»")) + "? No se puede deshacer.")) return;
     attempt = attempt || newId();
     sending = true;
+    $("recPlayer").pause();
     message("");
     updateSend();
     api("POST", "api/serf/lanzar", { intento: attempt, objetivo: t.id, audio: clip ? clip.base64 : null }).then(function (r) {
       me = r.yo;
-      dropClip();
+      dropVoice();
+      setEffect("normal");
       document.querySelectorAll("#targets input").forEach(function (x) { x.checked = false; });
       message("¡SERF SHELL lanzada a " + t.nombre + "! Les saldrá en OBS y la ruleta hará el resto.");
     }).catch(function (err) {
