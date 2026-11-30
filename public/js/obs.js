@@ -20,29 +20,17 @@
 
   /* ---------- Conexión ---------- */
 
-  var statusTimer;
-  function status(text, bad, ms) {
-    var s = $("status");
-    clearTimeout(statusTimer);
-    s.textContent = text;
-    s.className = "status" + (bad ? " is-bad" : "");
-    s.hidden = false;
-    if (ms) statusTimer = setTimeout(function () { s.hidden = true; }, ms);
+  // Sin castigos ni lanzamientos no se enseña nada. El único aviso es que el enlace ya no vale
+  function showBadLink() {
+    $("status").textContent = "SERF SHELLS: este enlace de OBS ya no vale. Pide uno nuevo al organizador.";
+    $("status").hidden = false;
   }
 
-  var greeted = false;
   function connect() {
     fetch("api/serf/obs?k=" + encodeURIComponent(KEY), { cache: "no-store" }).then(function (r) {
-      if (r.status === 403) {
-        status("SERF SHELLS: este enlace de OBS ya no vale. Pide uno nuevo al organizador.", true);
-        return;
-      }
+      if (r.status === 403) { showBadLink(); return; }
       if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json().then(function (me) {
-        if (!greeted) status("SERF SHELLS conectado · " + me.pareja + " (" + me.nombre + ")", false, 6000);
-        greeted = true;
-        listen();
-      });
+      listen();
     }).catch(retry);
   }
   function retry() { setTimeout(connect, 5000); }

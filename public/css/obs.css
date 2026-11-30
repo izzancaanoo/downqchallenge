@@ -87,6 +87,5 @@ html, body { height: 100%; overflow: hidden; background: transparent; color: var
 
 .status {
   position: fixed; left: 50%; bottom: 4vmin; transform: translateX(-50%); padding: 1.6vmin 3vmin; border-radius: 1.4vmin;
-  background: var(--ink); border: .25vmin solid var(--arc); font: 600 2.6vmin/1.3 var(--ui); text-align: center;
+  background: var(--ink); border: .25vmin solid #ff5d6c; color: #ffc9ce; font: 600 2.6vmin/1.3 var(--ui); text-align: center;
 }
-.status.is-bad { border-color: #ff5d6c; color: #ffc9ce; }
