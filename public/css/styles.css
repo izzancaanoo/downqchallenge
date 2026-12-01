@@ -922,7 +922,17 @@ a.duo__member:hover { color: var(--gold-hi); text-decoration: underline; }
 .footer p b { color: var(--gold); font-family: var(--display); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+  /* Windows pide esto al desactivar sus animaciones (por ejemplo, con los ajustes de rendimiento al mínimo).
+     - Una sola repetición: una animación infinita tan corta se repite sin parar y hace temblar la página.
+     - Retraso negativo: empieza ya terminada. Así no se ve su primer fotograma (el reloj parpadeaba cada
+       segundo) y se conserva el estado final de las que dejan algo a la vista, como las de la intro. */
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: -1s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
   html { scroll-behavior: auto; }
 }
 @media (max-width: 620px) {
