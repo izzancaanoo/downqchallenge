@@ -121,12 +121,11 @@
   function loadDirectory() {
     getJSON("api/jugadores").then(function (d) {
       $("playerList").innerHTML = d.jugadores.map(function (j) { return '<option value="' + esc(j.riotId) + '">' + j.puesto + ".º del torneo</option>"; }).join("");
-      if (!d.buscarCualquiera) $("finderHint").textContent = "Puedes buscar a cualquiera de los inscritos en el torneo por su Riot ID.";
-      if (state.id) return;
       $("dirList").innerHTML = d.jugadores.length ? d.jugadores.map(function (j) {
         var name = j.riotId.slice(0, j.riotId.lastIndexOf("#")), tag = j.riotId.slice(j.riotId.lastIndexOf("#"));
-        return '<article class="card dir__pair" style="--tc:' + TIER_COLOR[j.tier] + '">' +
-          '<a class="dir__top dir__link" href="' + profileUrl(j.riotId) + '"><span class="dir__pos">' + j.puesto + "</span>" + emblem(j.tier, j.division) +
+        var here = state.id && state.id.toLowerCase() === j.riotId.toLowerCase();
+        return '<article class="card dir__pair' + (here ? " is-current" : "") + '" style="--tc:' + TIER_COLOR[j.tier] + '">' +
+          '<a class="dir__top dir__link" href="' + profileUrl(j.riotId) + '"' + (here ? ' aria-current="page"' : "") + '><span class="dir__pos">' + j.puesto + "</span>" + emblem(j.tier, j.division) +
           '<div><h3>' + esc(name) + " <em>" + esc(tag) + '</em></h3><p class="dir__rank">' + esc(rankLabel(j.tier, j.division)) + " · " + j.pts + " PRZPOINTS</p></div></a>" +
           "</article>";
       }).join("") : '<p class="empty card">Todavía no hay jugadores inscritos.</p>';
@@ -158,7 +157,6 @@
     $("riotId").value = riotId;
     if (push) history.pushState(null, "", profileUrl(riotId) + (state.filtro !== "todas" ? "&filtro=" + state.filtro : ""));
     document.title = riotId + " · DownQChallenge";
-    $("directory").hidden = true;
     notice("");
     load(0);
   }
@@ -439,12 +437,11 @@
       state.id = null;
       $("profile").hidden = true;
       document.title = "Jugadores · DownQChallenge";
-      loadDirectory();
     }
+    loadDirectory(); // la lista de inscritos y el autocompletado, también debajo de un perfil
   }
   window.addEventListener("popstate", fromUrl);
 
   var ddReady = loadDD();
   fromUrl();
-  if (state.id) loadDirectory(); // rellena el autocompletado aunque se entre directo a un perfil
 })();

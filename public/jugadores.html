@@ -43,23 +43,12 @@
         <datalist id="playerList"></datalist>
         <button class="btn btn--gold btn--sm" type="submit">Buscar</button>
       </form>
-      <p class="finder__hint" id="finderHint">Escribe el Riot ID tal como sale en el cliente: nombre, almohadilla y tag.</p>
+      <p class="finder__hint" id="finderHint">Busca a cualquier jugador de League of Legends por su Riot ID, tal como sale en el cliente: nombre, almohadilla y tag.</p>
     </div>
   </section>
 
   <div class="wrap players__body">
     <p class="notice" id="notice" hidden></p>
-
-    <!-- Directorio de inscritos -->
-    <section id="directory" aria-labelledby="dirTitle" hidden>
-      <div class="section__head">
-        <div>
-          <p class="eyebrow">Inscritos</p>
-          <h2 id="dirTitle">Jugadores del torneo</h2>
-        </div>
-      </div>
-      <div class="dir" id="dirList"></div>
-    </section>
 
     <!-- Perfil -->
     <section id="profile" aria-live="polite" hidden>
@@ -96,6 +85,17 @@
     </section>
 
     <div class="loader" id="loader" hidden><span></span>Consultando a Riot…</div>
+
+    <!-- Directorio de inscritos: siempre debajo, para encontrarlos rápido -->
+    <section id="directory" aria-labelledby="dirTitle" hidden>
+      <div class="section__head">
+        <div>
+          <p class="eyebrow">Inscritos</p>
+          <h2 id="dirTitle">Jugadores del torneo</h2>
+        </div>
+      </div>
+      <div class="dir" id="dirList"></div>
+    </section>
   </div>
 </main>
 

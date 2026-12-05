@@ -45,8 +45,8 @@ con el diseño del torneo:
   y los 10 jugadores; al desplegar, el marcador completo y la página de runas.
 - Campeones más jugados con su build habitual (objetos, hechizos y runas) calculada con las partidas cargadas.
 
-Por defecto solo se puede buscar a los inscritos (`BUSCAR_CUALQUIERA=false` en `.env`), para no gastar el límite de la
-clave personal. Las partidas se guardan en `data/partidas/` y no se vuelven a pedir a Riot.
+Se puede buscar a cualquier jugador del servidor; debajo sale siempre la lista de inscritos para llegar rápido a ellos.
+Cada visitante puede hacer 30 búsquedas por minuto, para no agotar el límite de la clave de Riot. Las partidas se guardan en `data/partidas/` y no se vuelven a pedir a Riot.
 Las imágenes vienen de Data Dragon, el repositorio oficial de Riot.
 
 ## SERF SHELLS
@@ -68,7 +68,7 @@ Netlify solo sirve para páginas estáticas y funciones cortas, así que no pued
 1. **New Project** → elige este repositorio de GitHub. Railway lo arranca con `npm start`.
 2. Añade un **volumen** al servicio con la ruta `/data`. **Sin él se pierden los datos en cada actualización.**
 3. En **Variables** del servicio: `ADMIN_PASSWORD` (larga, con letras y símbolos). Opcionales: `RIOT_REGION`,
-   `RIOT_PLATFORM`, `SYNC_MINUTES` y `BUSCAR_CUALQUIERA`. No hace falta poner ni `HOST` ni `PORT`.
+   `RIOT_PLATFORM` y `SYNC_MINUTES`. No hace falta poner ni `HOST` ni `PORT`.
 4. En **Settings → Networking**, pulsa **Generate Domain**. La dirección ya lleva HTTPS.
 5. Entra en `/admin.html`, pega la clave de Riot, añade los jugadores y copia desde ahí los enlaces de SERF SHELLS.
 

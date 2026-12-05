@@ -41,8 +41,6 @@ const RIOT_REGION = (process.env.RIOT_REGION || "europe").trim(); // europe, ame
 const RIOT_BASE = (process.env.RIOT_API_URL || "https://" + RIOT_REGION + ".api.riotgames.com").replace(/\/+$/, "");
 const RIOT_PLATFORM = (process.env.RIOT_PLATFORM || "euw1").trim(); // euw1, eun1, na1, kr…
 const RIOT_PLATFORM_BASE = (process.env.RIOT_API_URL || "https://" + RIOT_PLATFORM + ".api.riotgames.com").replace(/\/+$/, "");
-// false: el buscador de jugadores solo encuentra a los inscritos en el torneo
-const BUSCAR_CUALQUIERA = /^(1|true|si|sí)$/i.test(process.env.BUSCAR_CUALQUIERA || "");
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SYNC_MINUTES = Math.max(2, Number(process.env.SYNC_MINUTES) || 10);
 const DATA_FILE = path.join(DATA_DIR, "torneo.json");
@@ -551,9 +549,6 @@ const FILTERS = { todas: "", "420": "&queue=420", "440": "&queue=440", torneo: n
 
 async function playerProfile(riotId, filtro, inicio) {
   const reg = findRegistered(riotId);
-  if (!reg && !BUSCAR_CUALQUIERA) {
-    throw Object.assign(new Error("Solo se puede buscar a los jugadores inscritos en el torneo."), { status: 404 });
-  }
   await adoptKey();
   let puuid = reg && reg.puuid;
   if (!puuid) {
@@ -802,7 +797,7 @@ async function handleApi(req, res, pathname) {
       return { riotId: j.riotId, puesto: pos[j.id], tier: sim.tier, division: sim.division, pts: sim.pts };
     });
     list.sort((a, b) => a.puesto - b.puesto);
-    return send(res, 200, { buscarCualquiera: BUSCAR_CUALQUIERA, jugadores: list });
+    return send(res, 200, { jugadores: list });
   }
 
   if (pathname === "/api/jugador" && method === "GET") {
