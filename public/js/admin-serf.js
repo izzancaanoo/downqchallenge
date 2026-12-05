@@ -1,4 +1,4 @@
-/* Sección SERF SHELLS del panel de admin. Se refresca aparte para no pisar lo que se edita en las parejas. */
+/* Sección SERF SHELLS del panel de admin. Se refresca aparte para no pisar lo que se edita en los jugadores. */
 window.AdminSerf = (function () {
   var $ = function (id) { return document.getElementById(id); };
   var esc = Serf.esc, tools = null, timer = null, state = null;
@@ -40,33 +40,32 @@ window.AdminSerf = (function () {
     $("sfActivo").checked = s.activo;
     $("sfAudio").checked = s.audio;
 
-    Serf.setHTML($("sfPlayers"), s.parejas.length ? s.parejas.map(function (p) {
-      var n = p.obsConectados;
-      return '<div class="sf__pair"><div class="sf__duo">' +
-          '<div class="sf__who"><h4>' + esc(p.nombre) + '</h4><small class="' + (n ? "ok" : "") + '">' +
+    Serf.setHTML($("sfPlayers"), s.jugadores.length ? s.jugadores.map(function (j) {
+      var n = j.obsConectados;
+      return '<div class="sf__pair"><div class="sf__top">' +
+          '<div class="sf__who"><h4>' + esc(j.riotId) + '</h4><small class="' + (n ? "ok" : "") + '">' +
             (!n ? "OBS sin conectar" : n === 1 ? "1 OBS conectado" : n + " OBS conectados") + "</small></div>" +
-          '<div class="sf__step" role="group" aria-label="SERF SHELLS de ' + esc(p.nombre) + '">' +
-            btn("menos", p.id, '<span aria-label="Quitar una">−</span>', "sf__pm") + "<output>" + p.shells + "</output>" +
-            btn("mas", p.id, '<span aria-label="Dar una">+</span>', "sf__pm") + "</div>" +
-          '<div class="sf__links">' + btn("obs", p.id, "Copiar enlace de OBS") + btn("probar", p.id, "Probar OBS") +
-            btn("enlace-obs", p.id, "Cambiar enlace de OBS") + "</div>" +
-        "</div>" + p.jugadores.map(function (j) {
-        return '<div class="sf__player"><b>' + esc(j.riotId) + "</b>" +
+          '<div class="sf__step" role="group" aria-label="SERF SHELLS de ' + esc(j.riotId) + '">' +
+            btn("menos", j.id, '<span aria-label="Quitar una">−</span>', "sf__pm") + "<output>" + j.shells + "</output>" +
+            btn("mas", j.id, '<span aria-label="Dar una">+</span>', "sf__pm") + "</div>" +
+          '<div class="sf__links">' + btn("obs", j.id, "Copiar enlace de OBS") + btn("probar", j.id, "Probar OBS") +
+            btn("enlace-obs", j.id, "Cambiar enlace de OBS") + "</div>" +
+        "</div>" +
+        '<div class="sf__player"><b>Castigos activos</b>' +
           '<ul class="sf__active">' + (j.castigos.length ? j.castigos.map(function (c) {
             return '<li title="' + esc(c.detalle) + '"><span>' + esc(c.nombre) + "</span>" +
-              btn("quitar", c.id + "/" + j.id, '<span aria-label="Quitar ' + esc(c.nombre) + " a " + esc(j.riotId) + '">Quitar</span>') + "</li>";
+              btn("quitar", c.id, '<span aria-label="Quitar ' + esc(c.nombre) + " a " + esc(j.riotId) + '">Quitar</span>') + "</li>";
           }).join("") : '<li class="sf__none">Sin castigos</li>') + "</ul>" +
           '<div class="sf__links">' + btn("personal", j.id, "Copiar enlace personal") + btn("enlace", j.id, "Cambiar enlace personal") + "</div>" +
-        "</div>";
-      }).join("") + "</div>";
-    }).join("") : '<p class="hint">Añade parejas para poder darles SERF SHELLS.</p>');
+        "</div></div>";
+    }).join("") : '<p class="hint">Añade jugadores para poder darles SERF SHELLS.</p>');
 
     Serf.setHTML($("sfThrows"), s.lanzamientos.length ? s.lanzamientos.map(function (l) {
-      return "<li><div><p><b>" + esc(l.de) + "</b> (" + esc(l.dePareja) + ") a <b>" + esc(l.a) + "</b></p>" +
+      return "<li><div><p><b>" + esc(l.de) + "</b> a <b>" + esc(l.a) + "</b></p>" +
         "<p><b>" + esc(l.castigo.nombre) + "</b>: " + esc(l.castigo.detalle) + "</p>" +
         '<small>' + esc(Serf.date(l.fecha)) + " · " + (l.vistos ? "Ya ha salido en OBS" : "Aún no ha salido en OBS") + " · " + (l.activo ? "Activo" : '<span class="ok">Terminado</span>') + "</small>" +
         (l.audio ? '<audio controls preload="none" src="api/serf/audio/' + esc(l.id) + '"></audio>' : "") + "</div>" +
-        '<div class="sf__links">' + btn("estado", l.id, l.activo ? "Terminar castigo" : "Reactivar castigo") +
+        '<div class="sf__links">' + (l.activo || l.reactivable ? btn("estado", l.id, l.activo ? "Terminar castigo" : "Reactivar castigo") : "") +
           (l.audio ? btn("sin-audio", l.id, "Borrar audio") : "") + btn("anular", l.id, "Anular") + "</div></li>";
     }).join("") : '<li class="hint">Todavía no se ha lanzado ninguna.</li>');
 
@@ -87,10 +86,8 @@ window.AdminSerf = (function () {
     if (select.selectedIndex < 0) select.value = "";
   }
   function renderGive(s) {
-    setOptions(give.para, '<option value="">Elige…</option>' + s.parejas.map(function (p) {
-      return '<optgroup label="' + esc(p.nombre) + '"><option value="' + esc(p.id) + '">Los dos (' + esc(p.nombre) + ")</option>" + p.jugadores.map(function (j) {
-        return '<option value="' + esc(p.id + "|" + j.id) + '">Solo ' + esc(j.riotId) + "</option>";
-      }).join("") + "</optgroup>";
+    setOptions(give.para, '<option value="">Elige…</option>' + s.jugadores.map(function (j) {
+      return '<option value="' + esc(j.id) + '">' + esc(j.riotId) + "</option>";
     }).join(""));
     setOptions(give.castigo, '<option value="">Elige…</option>' + s.castigos.map(function (c) {
       return '<option value="' + esc(c.id) + '">' + esc(c.nombre) + "</option>";
@@ -106,13 +103,13 @@ window.AdminSerf = (function () {
   give.addEventListener("submit", function (e) {
     e.preventDefault();
     var msg = give.querySelector(".form-msg"), send = give.querySelector("[type=submit]");
-    var who = give.para.value.split("|"), name = give.para.selectedOptions[0].textContent;
+    var who = give.para.value, name = give.para.selectedOptions[0].textContent;
     var c = give.castigo.value === "otro" ? { nombre: give.nombre.value, detalle: give.detalle.value }
       : state.castigos.filter(function (x) { return x.id === give.castigo.value; })[0];
     if (!c) return;
     msg.textContent = "";
     send.disabled = true;
-    call("POST", "/activos", { pareja: who[0], jugador: who[1] || null, nombre: c.nombre, detalle: c.detalle }).then(function () {
+    call("POST", "/activos", { jugador: who, nombre: c.nombre, detalle: c.detalle }).then(function () {
       give.reset();
       customFields();
       tools.toast("Castigo dado: " + c.nombre + " · " + name);
@@ -124,7 +121,7 @@ window.AdminSerf = (function () {
   function prizeRow(c) {
     return '<div class="sf__prize">' +
       '<label class="field"><span>Nombre</span><input name="nombre" maxlength="22" required value="' + esc(c.nombre) + '"></label>' +
-      '<label class="field"><span>Qué tienen que hacer</span><input name="detalle" maxlength="140" value="' + esc(c.detalle) + '"></label>' +
+      '<label class="field"><span>Qué tiene que hacer</span><input name="detalle" maxlength="140" value="' + esc(c.detalle) + '"></label>' +
       '<button type="button" class="link-btn" data-act="quitar">Quitar</button></div>';
   }
   function renderPrizes(list) { Serf.setHTML($("sfPrizeRows"), list.map(prizeRow).join("")); }
@@ -171,29 +168,25 @@ window.AdminSerf = (function () {
   $("sfPlayers").addEventListener("click", function (e) {
     var b = e.target.closest("[data-act]");
     if (!b) return;
-    var id = b.dataset.id, duo, j;
-    state.parejas.forEach(function (p) {
-      if (p.id === id) duo = p;
-      p.jugadores.forEach(function (x) { if (x.id === id) j = x; });
-    });
+    var id = b.dataset.id;
+    var j = state.jugadores.filter(function (x) { return x.id === id; })[0];
     var copy = function (page, key, what) {
       Serf.copy(Serf.link(page, key)).then(function () { tools.toast(what + " copiado"); }, function (err) { tools.toast(err.message, true); });
     };
     var what = b.dataset.act;
     if (what === "quitar") act("DELETE", "/activos/" + id, {}, "Castigo quitado");
-    else if (duo) {
-      var base = "/parejas/" + id;
+    else if (j) {
+      var base = "/jugadores/" + id;
       if (what === "mas") act("POST", base + "/shells", { cambio: 1 });
       else if (what === "menos") act("POST", base + "/shells", { cambio: -1 });
-      else if (what === "obs") copy("obs.html", duo.claveObs, "Enlace de OBS de " + duo.nombre);
-      else if (what === "probar") act("POST", base + "/probar", {}, "Prueba enviada a " + duo.nombre);
-      else if (what === "enlace-obs" && confirm("¿Cambiar el enlace de OBS de «" + duo.nombre + "»? El actual dejará de funcionar y los dos tendrán que poner el nuevo.")) {
+      else if (what === "obs") copy("obs.html", j.claveObs, "Enlace de OBS de " + j.riotId);
+      else if (what === "probar") act("POST", base + "/probar", {}, "Prueba enviada a " + j.riotId);
+      else if (what === "enlace-obs" && confirm("¿Cambiar el enlace de OBS de " + j.riotId + "? El actual dejará de funcionar y tendrá que poner el nuevo en OBS.")) {
         act("POST", base + "/enlace-obs", {}, "Enlace de OBS cambiado");
       }
-    } else if (j) {
-      if (what === "personal") copy("serf-shells.html", j.claveJugador, "Enlace personal de " + j.riotId);
-      else if (what === "enlace" && confirm("¿Cambiar el enlace personal de " + j.riotId + "? Por seguridad también cambiará el enlace de OBS de su dúo, y los dos tendrán que poner el nuevo.")) {
-        act("POST", "/jugadores/" + id + "/enlace", {}, "Enlaces cambiados: manda a " + j.riotId + " su nuevo enlace personal");
+      else if (what === "personal") copy("serf-shells.html", j.claveJugador, "Enlace personal de " + j.riotId);
+      else if (what === "enlace" && confirm("¿Cambiar el enlace personal de " + j.riotId + "? Por seguridad también cambiará su enlace de OBS, y tendrá que poner el nuevo.")) {
+        act("POST", base + "/enlace", {}, "Enlaces cambiados: manda a " + j.riotId + " su nuevo enlace personal");
       }
     }
   });
@@ -204,10 +197,10 @@ window.AdminSerf = (function () {
     var l = state.lanzamientos.filter(function (x) { return x.id === b.dataset.id; })[0];
     if (!l) return;
     var base = "/lanzamientos/" + l.id;
-    if (b.dataset.act === "estado") act("PUT", base, { activo: !l.activo }, l.activo ? "Castigo terminado" : "Castigo reactivado para los dos");
+    if (b.dataset.act === "estado") act("PUT", base, { activo: !l.activo }, l.activo ? "Castigo terminado" : "Castigo reactivado para " + l.a);
     else if (b.dataset.act === "sin-audio") {
       if (confirm("¿Borrar el mensaje de voz de " + l.de + "?")) act("DELETE", base + "/audio", {}, "Audio borrado");
-    } else if (confirm("¿Anular este lanzamiento? El dúo «" + l.dePareja + "» recuperará su SERF SHELL y el castigo se quitará.")) {
+    } else if (confirm("¿Anular este lanzamiento? " + l.de + " recuperará su SERF SHELL y el castigo se quitará.")) {
       act("DELETE", base, {}, "Lanzamiento anulado");
     }
   });

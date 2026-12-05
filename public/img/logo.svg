@@ -86,6 +86,6 @@
       <path d="M298 312 L240 306 L240 342 L298 348 L282 329 Z" fill="#7a5a22"/>
       <path d="M80 342 L66 330 L80 330 Z M240 342 L254 330 L240 330 Z" fill="#4a3612"/>
       <path d="M62 302 Q160 284 258 302 L258 336 Q160 318 62 336 Z" fill="url(#ddqRibbon)" stroke="#5a4317" stroke-width="1.5"/>
-      <text x="160" y="322" text-anchor="middle" font-family="Cinzel, 'Trajan Pro', Georgia, serif" font-weight="900" font-size="16" letter-spacing="3" fill="#2a1d08">DDQ CHALLENGE</text>
+      <text x="160" y="322" text-anchor="middle" font-family="Cinzel, 'Trajan Pro', Georgia, serif" font-weight="900" font-size="16" letter-spacing="3" fill="#2a1d08" textLength="178" lengthAdjust="spacingAndGlyphs">DOWNQ CHALLENGE</text>
     </g>
 </svg>

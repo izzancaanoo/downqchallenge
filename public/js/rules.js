@@ -79,7 +79,7 @@
   function games(t) { return t.v + t.d; }
   function winrate(t) { var g = games(t); return g ? t.v / g : 0; }
 
-  // Ordena parejas ya simuladas: rango y PRZPOINTS; empate -> % victorias; luego menos partidas
+  // Ordena jugadores ya simulados: rango y PRZPOINTS; empate -> % victorias; luego menos partidas
   function compare(c) {
     var cfg = config(c);
     return function (a, b) {

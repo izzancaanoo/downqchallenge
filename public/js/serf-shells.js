@@ -87,34 +87,34 @@
     }).join(""));
     Serf.setHTML($("feed"), info.lanzamientos.length ? info.lanzamientos.map(function (l) {
       var result = l.castigo ? esc(l.castigo) + (l.activo ? " <em>Activo</em>" : ' <em class="ok">Terminado</em>') : "<em>Ruleta por salir</em>";
-      return "<li><p><b>" + esc(l.de) + "</b> (" + esc(l.dePareja) + ") a <b>" + esc(l.a) + "</b></p><p>" + result + "</p><time>" + esc(Serf.date(l.fecha)) + "</time></li>";
+      return "<li><p><b>" + esc(l.de) + "</b> a <b>" + esc(l.a) + "</b></p><p>" + result + "</p><time>" + esc(Serf.date(l.fecha)) + "</time></li>";
     }).join("") : '<li class="serf__hint">Todavía no se ha lanzado ninguna.</li>');
   }
 
   function selected() {
     var r = document.querySelector("#targets input:checked");
-    return r ? info.parejas.filter(function (p) { return p.id === r.value; })[0] : null;
+    return r ? info.jugadores.filter(function (j) { return j.id === r.value; })[0] : null;
   }
 
   function renderMe() {
     $("meName").textContent = me.nombre;
-    $("mePair").textContent = me.pareja.nombre + (me.companero ? " · con " + me.companero : "");
+    $("mePair").textContent = me.riotId;
     $("meShells").textContent = me.shells;
-    $("meShellsLabel").textContent = me.shells === 1 ? "SERF SHELL del dúo" : "SERF SHELLS del dúo";
+    $("meShellsLabel").textContent = me.shells === 1 ? "SERF SHELL" : "SERF SHELLS";
     $("obsState").textContent = !me.obsConectados ? "Sin conectar" : me.obsConectados === 1 ? "1 OBS conectado" : me.obsConectados + " OBS conectados";
     $("obsState").classList.toggle("is-on", me.obsConectados > 0);
     $("obsTest").disabled = !me.obsConectados;
 
     $("actives").hidden = !me.activos.length;
     Serf.setHTML($("activeList"), me.activos.map(function (a) {
-      return "<li><b>" + esc(a.nombre) + "</b> <em>" + esc(a.para) + "</em>" + (a.detalle ? "<p>" + esc(a.detalle) + "</p>" : "") + "</li>";
+      return "<li><b>" + esc(a.nombre) + "</b>" + (a.detalle ? "<p>" + esc(a.detalle) + "</p>" : "") + "</li>";
     }).join(""));
 
-    var prev = selected(), rivals = info.parejas.filter(function (p) { return p.id !== me.pareja.id; });
-    Serf.setHTML($("targets"), rivals.length ? rivals.map(function (p) {
-      return '<label class="target"><input type="radio" name="objetivo" data-f="' + esc(p.id) + '" value="' + esc(p.id) + '">' +
-        "<span><b>" + esc(p.nombre) + "</b><small>" + esc(p.jugadores.join(" y ")) + "</small></span></label>";
-    }).join("") : '<p class="serf__hint">Todavía no hay más dúos inscritos.</p>');
+    var prev = selected(), rivals = info.jugadores.filter(function (j) { return j.id !== me.id; });
+    Serf.setHTML($("targets"), rivals.length ? rivals.map(function (j) {
+      return '<label class="target"><input type="radio" name="objetivo" data-f="' + esc(j.id) + '" value="' + esc(j.id) + '">' +
+        "<span><b>" + esc(j.nombre) + "</b><small>" + esc(j.tag) + "</small></span></label>";
+    }).join("") : '<p class="serf__hint">Todavía no hay más jugadores inscritos.</p>');
     if (prev) document.querySelectorAll("#targets input").forEach(function (r) { if (r.value === prev.id) r.checked = true; });
 
     $("audioBox").hidden = !info.audio;
@@ -129,8 +129,8 @@
     b.textContent = sending ? "Lanzando…"
       : recording || recBusy ? "Termina primero el audio"
       : !info.activo ? "Lanzamientos pausados"
-      : me.shells < 1 ? "A tu dúo no le quedan SERF SHELLS"
-      : t ? "Lanzar a " + t.nombre : "Elige un dúo";
+      : me.shells < 1 ? "No te quedan SERF SHELLS"
+      : t ? "Lanzar a " + t.nombre : "Elige a quién";
     $("recBtn").disabled = sending || recBusy;
     $("recDelete").disabled = sending;
     document.querySelectorAll("#fxList input").forEach(function (r) { r.disabled = sending; });
@@ -317,7 +317,7 @@
       dropVoice();
       setEffect("normal");
       document.querySelectorAll("#targets input").forEach(function (x) { x.checked = false; });
-      message("¡SERF SHELL lanzada a " + t.nombre + "! Les saldrá en OBS y la ruleta hará el resto.");
+      message("¡SERF SHELL lanzada a " + t.nombre + "! Le saldrá en OBS y la ruleta hará el resto.");
     }).catch(function (err) {
       // Solo si el servidor la rechazó es seguro empezar otro intento; si fue la red, quizá sí llegó
       if (err.status >= 400 && err.status < 500) { attempt = null; message(err.message, true); }

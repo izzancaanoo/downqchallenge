@@ -120,22 +120,16 @@
 
   function loadDirectory() {
     getJSON("api/jugadores").then(function (d) {
-      $("playerList").innerHTML = d.jugadores.map(function (j) { return '<option value="' + esc(j.riotId) + '">' + esc(j.pareja) + "</option>"; }).join("");
+      $("playerList").innerHTML = d.jugadores.map(function (j) { return '<option value="' + esc(j.riotId) + '">' + j.puesto + ".º del torneo</option>"; }).join("");
       if (!d.buscarCualquiera) $("finderHint").textContent = "Puedes buscar a cualquiera de los inscritos en el torneo por su Riot ID.";
       if (state.id) return;
-      var pairs = [], byName = {};
-      d.jugadores.forEach(function (j) {
-        if (!byName[j.pareja]) { byName[j.pareja] = { nombre: j.pareja, puesto: j.puesto, tier: j.tier, division: j.division, pts: j.pts, jugadores: [] }; pairs.push(byName[j.pareja]); }
-        byName[j.pareja].jugadores.push(j.riotId);
-      });
-      $("dirList").innerHTML = pairs.length ? pairs.map(function (p) {
-        return '<article class="card dir__pair" style="--tc:' + TIER_COLOR[p.tier] + '">' +
-          '<div class="dir__top"><span class="dir__pos">' + p.puesto + "</span>" + emblem(p.tier, p.division) +
-          '<div><h3>' + esc(p.nombre) + '</h3><p class="dir__rank">' + esc(rankLabel(p.tier, p.division)) + " · " + p.pts + " PRZPOINTS</p></div></div>" +
-          '<ul class="dir__players">' + p.jugadores.map(function (r) {
-            return '<li><a href="' + profileUrl(r) + '">' + esc(r.split("#")[0]) + " <em>#" + esc(r.split("#")[1]) + "</em></a></li>";
-          }).join("") + "</ul></article>";
-      }).join("") : '<p class="empty card">Todavía no hay parejas inscritas.</p>';
+      $("dirList").innerHTML = d.jugadores.length ? d.jugadores.map(function (j) {
+        var name = j.riotId.slice(0, j.riotId.lastIndexOf("#")), tag = j.riotId.slice(j.riotId.lastIndexOf("#"));
+        return '<article class="card dir__pair" style="--tc:' + TIER_COLOR[j.tier] + '">' +
+          '<a class="dir__top dir__link" href="' + profileUrl(j.riotId) + '"><span class="dir__pos">' + j.puesto + "</span>" + emblem(j.tier, j.division) +
+          '<div><h3>' + esc(name) + " <em>" + esc(tag) + '</em></h3><p class="dir__rank">' + esc(rankLabel(j.tier, j.division)) + " · " + j.pts + " PRZPOINTS</p></div></a>" +
+          "</article>";
+      }).join("") : '<p class="empty card">Todavía no hay jugadores inscritos.</p>';
       $("directory").hidden = false;
     }).catch(function () {
       notice("El servidor del torneo está apagado. Arráncalo desde VS Code con <b>F5</b>, o con <code>node server.js</code>, y recarga esta página.");
@@ -163,7 +157,7 @@
     state.champ = null;
     $("riotId").value = riotId;
     if (push) history.pushState(null, "", profileUrl(riotId) + (state.filtro !== "todas" ? "&filtro=" + state.filtro : ""));
-    document.title = riotId + " · DuoDownQChallenge";
+    document.title = riotId + " · DownQChallenge";
     $("directory").hidden = true;
     notice("");
     load(0);
@@ -209,16 +203,12 @@
           "</div>" +
         "</div>"
       : '<div class="profile__tour profile__tour--none"><p class="profile__label">No participa en el torneo</p></div>';
-    var pair = t
-      ? '<p class="profile__pair">Pareja <b>' + esc(t.pareja) + "</b>" +
-          (t.companero ? ' con <a href="' + profileUrl(t.companero) + '">' + esc(t.companero) + "</a>" : "") + "</p>"
-      : "";
     $("profileHead").innerHTML =
       '<div class="profile__id">' +
         '<div class="profile__icon">' + img(icon, "Icono de invocador", "", "Icono de invocador") +
           (c.nivel != null ? '<span class="profile__lvl">' + c.nivel + "</span>" : "") + "</div>" +
         "<div>" +
-          '<h2 class="profile__name">' + esc(c.nombre) + ' <span>#' + esc(c.tag) + "</span></h2>" + pair +
+          '<h2 class="profile__name">' + esc(c.nombre) + ' <span>#' + esc(c.tag) + "</span></h2>" +
         "</div>" +
       "</div>" + tour;
 
@@ -251,7 +241,7 @@
     $("matches").innerHTML = list.map(matchCard).join("");
     var none = $("noMatches");
     none.hidden = list.length > 0;
-    none.textContent = state.filtro === "torneo" ? "Esta pareja todavía no tiene partidas del torneo." : "No hay partidas recientes en esta cola.";
+    none.textContent = state.filtro === "torneo" ? "Todavía no tiene partidas del torneo." : "No hay partidas recientes en esta cola.";
     $("moreBtn").hidden = !state.hayMas;
   }
 
@@ -448,7 +438,7 @@
     else {
       state.id = null;
       $("profile").hidden = true;
-      document.title = "Jugadores · DuoDownQChallenge";
+      document.title = "Jugadores · DownQChallenge";
       loadDirectory();
     }
   }

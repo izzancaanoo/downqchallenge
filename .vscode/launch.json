@@ -22,7 +22,7 @@
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"],
       "serverReadyAction": {
-        "pattern": "DuoDownQChallenge en http://[^:]+:(\\d+)",
+        "pattern": "DownQChallenge en http://[^:]+:(\\d+)",
         "uriFormat": "http://localhost:%s",
         "action": "openExternally"
       }
@@ -36,7 +36,7 @@
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"],
       "serverReadyAction": {
-        "pattern": "DuoDownQChallenge en http://[^:]+:(\\d+)",
+        "pattern": "DownQChallenge en http://[^:]+:(\\d+)",
         "uriFormat": "http://localhost:%s/admin.html",
         "action": "openExternally"
       }

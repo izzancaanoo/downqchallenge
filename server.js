@@ -1,13 +1,13 @@
 /*
- * Servidor del DuoDownQChallenge. Sin dependencias: solo Node.js 22 o superior.
+ * Servidor del DownQChallenge. Sin dependencias: solo Node.js 22 o superior.
  *
  *   node server.js
  *
  * - Sirve la web, que está en public/ (es lo único que se reparte).
- * - Guarda torneo y parejas en data/torneo.json.
+ * - Guarda torneo y jugadores en data/torneo.json.
  * - Panel de admin protegido con la contraseña de .env (ADMIN_PASSWORD).
  * - Cada SYNC_MINUTES consulta la API de Riot y añade las partidas clasificatorias
- *   Solo/Duo que los dos miembros de cada pareja han jugado juntos en el mismo equipo.
+ *   Solo/Duo que cada jugador ha jugado dentro del plazo.
  *
  * Configuración en .env (ver .env.example).
  */
@@ -78,21 +78,62 @@ function defaultData() {
       fin: "2026-12-28T17:00:00+01:00",
       puntos: Object.assign({}, Rules.DEFAULTS)
     },
-    parejas: [],
+    jugadores: [],
     sincronizado: null,
     ultimoError: null
   };
 }
 
+/*
+ * Hasta ahora el torneo era por parejas: cada miembro pasa a ser un jugador con su Riot ID, su enlace personal
+ * de SERF SHELLS y el saldo de conchas que tenía su dúo. Las partidas no se copian, porque solo contaban las
+ * jugadas juntos: la próxima búsqueda trae las de cada uno. Antes se guarda una copia en torneo-parejas.json.
+ */
+function migrateFromPairs(d) {
+  if (!Array.isArray(d.parejas)) return false;
+  const backup = path.join(DATA_DIR, "torneo-parejas.json");
+  if (!fs.existsSync(backup)) fs.writeFileSync(backup, JSON.stringify(d, null, 2));
+  d.jugadores = [];
+  for (const p of d.parejas) {
+    for (const j of p.jugadores || []) {
+      d.jugadores.push({
+        id: j.id || crypto.randomUUID(), riotId: j.riotId, puuid: j.puuid || null,
+        partidas: [], ignoradas: [], posAnterior: null,
+        claveJugador: j.claveJugador, shells: Number.isInteger(p.shells) ? p.shells : 0
+        // El enlace de OBS era del dúo: serf.js le crea uno nuevo a cada jugador
+      });
+    }
+  }
+  const s = d.serf;
+  if (s) {
+    const ids = new Set(d.jugadores.map(j => j.id));
+    // Un castigo activo de un dúo pasa a ser uno por cada jugador que lo tenía
+    s.activos = (s.activos || []).flatMap(a => (a.jugadores || []).filter(id => ids.has(id)).map(id => ({
+      id: crypto.randomUUID(), fecha: a.fecha, jugador: id, nombre: a.nombre, detalle: a.detalle, lanzamiento: null
+    })));
+    // Los lanzamientos entre dúos quedan solo como historial: no se vuelven a enseñar en OBS
+    s.lanzamientos = (s.lanzamientos || []).map(l => Object.assign({}, l, {
+      de: { jugador: l.de.jugador, nombre: l.de.nombre },
+      a: { id: null, nombre: l.a.pareja },
+      vistos: { todos: l.fecha }
+    }));
+  }
+  delete d.parejas;
+  console.log("Datos pasados de parejas a jugadores. Copia de antes del cambio: " + backup);
+  return true;
+}
+
 function load() {
   try {
     const d = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+    const migrated = migrateFromPairs(d);
     d.config = Object.assign(defaultData().config, d.config);
-    d.parejas = Array.isArray(d.parejas) ? d.parejas : [];
-    d.parejas.forEach(p => {
-      p.partidas = Array.isArray(p.partidas) ? p.partidas : [];
-      p.ignoradas = Array.isArray(p.ignoradas) ? p.ignoradas : [];
+    d.jugadores = Array.isArray(d.jugadores) ? d.jugadores : [];
+    d.jugadores.forEach(j => {
+      j.partidas = Array.isArray(j.partidas) ? j.partidas : [];
+      j.ignoradas = Array.isArray(j.ignoradas) ? j.ignoradas : [];
     });
+    if (migrated) saveData(d);
     return d;
   } catch (e) {
     if (e.code !== "ENOENT") {
@@ -123,20 +164,20 @@ const serf = createSerf({
   audioDir: path.join(DATA_DIR, "audios")
 });
 
-function history(p) {
-  return p.partidas.slice().sort((a, b) => a.fecha - b.fecha).map(m => (m.win ? "V" : "D")).join("");
+function history(j) {
+  return j.partidas.slice().sort((a, b) => a.fecha - b.fecha).map(m => (m.win ? "V" : "D")).join("");
 }
 
 function ranked() {
   const cfg = DB.config.puntos;
-  return DB.parejas
-    .map(p => Object.assign({ pareja: p }, Rules.simulate(history(p), cfg)))
+  return DB.jugadores
+    .map(j => Object.assign({ jugador: j }, Rules.simulate(history(j), cfg)))
     .sort(Rules.compare(cfg));
 }
 
 function positions() {
   const out = {};
-  ranked().forEach((t, i) => { out[t.pareja.id] = i + 1; });
+  ranked().forEach((t, i) => { out[t.jugador.id] = i + 1; });
   return out;
 }
 
@@ -152,15 +193,14 @@ function publicView() {
     config: DB.config,
     sincronizado: DB.sincronizado,
     cadaMinutos: SYNC_MINUTES,
-    parejas: DB.parejas.map(p => ({
-      nombre: p.nombre,
-      jugadores: p.jugadores.map(j => {
-        const r = splitRiotId(j.riotId);
-        return { nombre: r.gameName, tag: "#" + r.tagLine };
-      }),
-      partidas: history(p),
-      cambio: p.posAnterior ? p.posAnterior - pos[p.id] : 0
-    }))
+    jugadores: DB.jugadores.map(j => {
+      const r = splitRiotId(j.riotId);
+      return {
+        nombre: r.gameName, tag: "#" + r.tagLine,
+        partidas: history(j),
+        cambio: j.posAnterior ? j.posAnterior - pos[j.id] : 0
+      };
+    })
   };
 }
 
@@ -177,17 +217,17 @@ function adminView() {
     sincronizado: DB.sincronizado,
     ultimoError: DB.ultimoError,
     config: DB.config,
-    parejas: ranked().map((t, i) => {
-      const p = t.pareja;
+    jugadores: ranked().map((t, i) => {
+      const j = t.jugador;
       return {
-        id: p.id,
+        id: j.id,
         puesto: i + 1,
-        nombre: p.nombre,
-        jugadores: p.jugadores.map(j => ({ riotId: j.riotId, vinculado: Boolean(j.puuid) })),
+        riotId: j.riotId,
+        vinculado: Boolean(j.puuid),
         rango: t.division ? t.tier + " " + t.division : t.tier,
         tier: t.tier,
         pts: t.pts, v: t.v, d: t.d, enRiesgo: t.enRiesgo,
-        partidas: p.partidas.slice().sort((a, b) => b.fecha - a.fecha)
+        partidas: j.partidas.slice().sort((a, b) => b.fecha - a.fecha)
       };
     }),
     puntos: cfg
@@ -312,7 +352,7 @@ function adoptKey() {
 async function doAdoptKey() {
   while (RIOT_KEY && DB.huellaClave !== keyPrint(RIOT_KEY)) {
     const key = RIOT_KEY;
-    const linked = DB.parejas.flatMap(p => p.jugadores).find(j => j.puuid);
+    const linked = DB.jugadores.find(j => j.puuid);
     let valid = false;
     if (linked) {
       await acquire();
@@ -327,7 +367,7 @@ async function doAdoptKey() {
       idsEpoch++;
       memo.clear();
       fs.rmSync(MATCH_DIR, { recursive: true, force: true });
-      DB.parejas.forEach(p => p.jugadores.forEach(j => { j.puuid = null; }));
+      DB.jugadores.forEach(j => { j.puuid = null; });
       if (linked) console.log("La clave es de otra aplicación de Riot: se vuelven a vincular las cuentas.");
     }
     DB.huellaClave = keyPrint(key);
@@ -338,11 +378,11 @@ async function doAdoptKey() {
 // Vincula las cuentas que falten. Devuelve los errores, sin parar por uno
 async function relink() {
   const errors = [];
-  for (const { id, riotId } of DB.parejas.flatMap(p => p.jugadores).filter(j => !j.puuid).map(j => ({ id: j.id, riotId: j.riotId }))) {
+  for (const { id, riotId } of DB.jugadores.filter(j => !j.puuid).map(j => ({ id: j.id, riotId: j.riotId }))) {
     const epoch = idsEpoch;
     try {
       const puuid = await resolvePuuid(riotId);
-      const j = DB.parejas.flatMap(p => p.jugadores).find(x => x.id === id && x.riotId === riotId);
+      const j = DB.jugadores.find(x => x.id === id && x.riotId === riotId);
       if (j && !j.puuid && epoch === idsEpoch) { j.puuid = puuid; save(); }
     } catch (e) { errors.push(e.message); }
   }
@@ -371,30 +411,22 @@ function sync() {
 }
 
 // Consulta Riot sin tocar DB; devuelve lo encontrado para mezclarlo al final
-async function scanPair(snapshot, startSec, endSec) {
-  const found = { puuids: [], nuevas: [], ignoradas: [] };
-  const puuids = [];
-  for (const j of snapshot.jugadores) {
-    const puuid = j.puuid || await resolvePuuid(j.riotId);
-    puuids.push(puuid);
-    found.puuids.push({ riotId: j.riotId, puuid });
-  }
-  const [a, b] = puuids;
-  const idsB = new Set(await matchIds(b, startSec, endSec));
+async function scanPlayer(snapshot, startSec, endSec) {
+  const puuid = snapshot.puuid || await resolvePuuid(snapshot.riotId);
+  const found = { puuid, nuevas: [], ignoradas: [] };
   const known = new Set(snapshot.partidas.map(m => m.id).concat(snapshot.ignoradas || []));
-  const candidates = (await matchIds(a, startSec, endSec)).filter(id => idsB.has(id) && !known.has(id));
+  const candidates = (await matchIds(puuid, startSec, endSec)).filter(id => !known.has(id));
 
   for (const id of candidates) {
     const m = await getMatch(id);
     if (!m || !m.info) continue;
-    const pa = m.info.participants.find(x => x.puuid === a);
-    const pb = m.info.participants.find(x => x.puuid === b);
-    const valid = m.info.queueId === RANKED_SOLO_DUO && pa && pb && pa.teamId === pb.teamId &&
-      !pa.gameEndedInEarlySurrender; // las repeticiones (remake) no cuentan
+    const me = m.info.participants.find(x => x.puuid === puuid);
+    const valid = m.info.queueId === RANKED_SOLO_DUO && me &&
+      !me.gameEndedInEarlySurrender; // las repeticiones (remake) no cuentan
     if (!valid) { found.ignoradas.push(id); continue; }
     const fecha = m.info.gameEndTimestamp || (m.info.gameStartTimestamp + m.info.gameDuration * 1000) || m.info.gameCreation;
     const empezada = m.info.gameStartTimestamp || m.info.gameCreation || fecha;
-    found.nuevas.push({ id, win: Boolean(pa.win), fecha, empezada, origen: "riot" });
+    found.nuevas.push({ id, win: Boolean(me.win), fecha, empezada, origen: "riot" });
   }
   return found;
 }
@@ -417,9 +449,9 @@ async function doSync() {
 
   const results = [];
   const errors = [];
-  for (const p of DB.parejas.map(x => JSON.parse(JSON.stringify(x)))) {
-    try { results.push({ id: p.id, found: await scanPair(p, startSec, endSec) }); }
-    catch (e) { errors.push(p.nombre + ": " + e.message); }
+  for (const j of DB.jugadores.map(x => JSON.parse(JSON.stringify(x)))) {
+    try { results.push({ id: j.id, riotId: j.riotId, found: await scanPlayer(j, startSec, endSec) }); }
+    catch (e) { errors.push(j.riotId + ": " + e.message); }
   }
 
   if (epoch !== idsEpoch) return doSync(); // se cambió de aplicación de Riot a mitad: lo encontrado ya no vale
@@ -427,18 +459,15 @@ async function doSync() {
   // Mezcla en el estado actual (puede haber cambiado mientras se consultaba Riot)
   const before = positions();
   let nuevas = 0;
-  for (const { id, found } of results) {
-    const p = DB.parejas.find(x => x.id === id);
-    if (!p) continue;
-    for (const { riotId, puuid } of found.puuids) {
-      const j = p.jugadores.find(x => x.riotId === riotId);
-      if (j && !j.puuid) j.puuid = puuid;
-    }
-    const have = new Set(p.partidas.map(m => m.id).concat(p.ignoradas));
-    for (const m of found.nuevas) if (!have.has(m.id)) { p.partidas.push(m); nuevas++; }
-    for (const mid of found.ignoradas) if (!have.has(mid)) p.ignoradas.push(mid);
+  for (const { id, riotId, found } of results) {
+    const j = DB.jugadores.find(x => x.id === id);
+    if (!j || j.riotId !== riotId) continue; // le han cambiado el Riot ID mientras tanto: eran partidas de otra cuenta
+    if (!j.puuid) j.puuid = found.puuid;
+    const have = new Set(j.partidas.map(m => m.id).concat(j.ignoradas));
+    for (const m of found.nuevas) if (!have.has(m.id)) { j.partidas.push(m); nuevas++; }
+    for (const mid of found.ignoradas) if (!have.has(mid)) j.ignoradas.push(mid);
   }
-  if (nuevas) DB.parejas.forEach(p => { p.posAnterior = before[p.id]; });
+  if (nuevas) DB.jugadores.forEach(j => { j.posAnterior = before[j.id]; });
   DB.sincronizado = new Date().toISOString();
   DB.ultimoError = errors.length ? errors.join(" · ") : null;
   save();
@@ -449,31 +478,24 @@ async function doSync() {
 
 function findRegistered(riotId) {
   const key = riotId.toLowerCase();
-  for (const p of DB.parejas) {
-    const j = p.jugadores.find(x => x.riotId.toLowerCase() === key);
-    if (j) return { pareja: p, jugador: j };
-  }
-  return null;
+  return DB.jugadores.find(j => j.riotId.toLowerCase() === key) || null;
 }
 
 function registeredNames() {
-  const out = new Set();
-  DB.parejas.forEach(p => p.jugadores.forEach(j => out.add(j.riotId.toLowerCase())));
-  return out;
+  return new Set(DB.jugadores.map(j => j.riotId.toLowerCase()));
 }
 
-// Situación de la pareja en el torneo y lo que dio cada partida suya
-function tournamentInfo(p, riotId) {
+// Situación del jugador en el torneo y lo que dio cada partida suya
+function tournamentInfo(j) {
   const cfg = DB.config.puntos;
-  const sorted = p.partidas.slice().sort((a, b) => a.fecha - b.fecha);
+  const sorted = j.partidas.slice().sort((a, b) => a.fecha - b.fecha);
   const hist = sorted.map(m => (m.win ? "V" : "D")).join("");
   const sim = Rules.simulate(hist, cfg);
   const deltas = {};
   Rules.timeline(hist, cfg).forEach((t, i) => { deltas[sorted[i].id] = t; });
-  const puesto = positions()[p.id];
-  const companero = p.jugadores.find(j => j.riotId.toLowerCase() !== riotId.toLowerCase());
+  const puesto = positions()[j.id];
   return {
-    pareja: p.nombre, companero: companero ? companero.riotId : null, puesto, total: DB.parejas.length,
+    puesto, total: DB.jugadores.length,
     tier: sim.tier, division: sim.division, pts: sim.pts, v: sim.v, d: sim.d, enRiesgo: sim.enRiesgo, ultimas: sim.ultimas,
     deltas, partidasTorneo: sorted.filter(m => m.origen === "riot").map(m => m.id).reverse()
   };
@@ -533,7 +555,7 @@ async function playerProfile(riotId, filtro, inicio) {
     throw Object.assign(new Error("Solo se puede buscar a los jugadores inscritos en el torneo."), { status: 404 });
   }
   await adoptKey();
-  let puuid = reg && reg.jugador.puuid;
+  let puuid = reg && reg.puuid;
   if (!puuid) {
     const acc = await resolveAccount(riotId);
     if (!acc) throw Object.assign(new Error("No existe la cuenta " + riotId + ". Revisa el nombre y el tag."), { status: 404 });
@@ -541,7 +563,7 @@ async function playerProfile(riotId, filtro, inicio) {
   }
   const safe = p => p.catch(e => { console.error("Perfil " + riotId + ": " + e.message); return null; });
   const pu = encodeURIComponent(puuid);
-  const torneo = reg ? tournamentInfo(reg.pareja, reg.jugador.riotId) : null;
+  const torneo = reg ? tournamentInfo(reg) : null;
 
   let ids;
   if (filtro === "torneo") ids = torneo ? torneo.partidasTorneo.slice(inicio, inicio + PAGE + 1) : [];
@@ -738,45 +760,32 @@ function cleanRiotId(v) {
   return s;
 }
 
-// Valida nombre y Riot IDs; intenta vincular cada cuenta con Riot si hay clave
-async function readPairInput(body, existing) {
-  const nombre = String(body.nombre || "").trim().slice(0, 40);
-  if (!nombre) throw badRequest("La pareja necesita un nombre");
-  if (!Array.isArray(body.jugadores) || body.jugadores.length !== 2) throw badRequest("Cada pareja tiene exactamente 2 jugadores");
-  const ids = body.jugadores.map(cleanRiotId);
-  if (ids[0].toLowerCase() === ids[1].toLowerCase()) throw badRequest("Los dos jugadores no pueden ser la misma cuenta");
-
-  for (const other of DB.parejas) {
-    if (existing && other.id === existing.id) continue;
-    for (const j of other.jugadores) {
-      if (ids.some(id => id.toLowerCase() === j.riotId.toLowerCase())) throw badRequest(j.riotId + " ya está en la pareja «" + other.nombre + "»");
-    }
-  }
+// Valida el Riot ID e intenta vincular la cuenta con Riot si hay clave
+async function readPlayerInput(body, existing) {
+  const riotId = cleanRiotId(body.riotId);
+  const other = DB.jugadores.find(j => j !== existing && j.riotId.toLowerCase() === riotId.toLowerCase());
+  if (other) throw badRequest(other.riotId + " ya está inscrito");
 
   const avisos = [];
-  const jugadores = [];
+  const same = existing && existing.riotId.toLowerCase() === riotId.toLowerCase();
+  let puuid = same ? existing.puuid : null;
   const epoch = idsEpoch;
-  for (const riotId of ids) {
-    const prev = existing && existing.jugadores.find(j => j.riotId.toLowerCase() === riotId.toLowerCase());
-    let puuid = prev ? prev.puuid : null;
-    if (!puuid && RIOT_KEY) {
-      try { puuid = await resolvePuuid(riotId); }
-      catch (e) {
-        if (/No existe/.test(e.message)) throw badRequest(e.message + " (revisa nombre y tag)");
-        avisos.push(e.message);
-      }
+  if (!puuid && RIOT_KEY) {
+    try { puuid = await resolvePuuid(riotId); }
+    catch (e) {
+      if (/No existe/.test(e.message)) throw badRequest(e.message + " (revisa nombre y tag)");
+      avisos.push(e.message);
     }
-    jugadores.push({ riotId, puuid: puuid || null });
   }
-  if (epoch !== idsEpoch) jugadores.forEach(j => { j.puuid = null; }); // se vinculan en la próxima búsqueda
-  if (!RIOT_KEY) avisos.push("Sin clave de Riot: las cuentas se vincularán cuando configures RIOT_API_KEY.");
-  return { nombre, jugadores, avisos };
+  if (epoch !== idsEpoch) puuid = null; // se vincula en la próxima búsqueda
+  if (!RIOT_KEY) avisos.push("Sin clave de Riot: la cuenta se vinculará cuando configures RIOT_API_KEY.");
+  return { riotId, puuid: puuid || null, avisos };
 }
 
-function findPair(id) {
-  const p = DB.parejas.find(x => x.id === id);
-  if (!p) throw Object.assign(new Error("Esa pareja ya no existe"), { status: 404 });
-  return p;
+function findPlayer(id) {
+  const j = DB.jugadores.find(x => x.id === id);
+  if (!j) throw Object.assign(new Error("Ese jugador ya no existe"), { status: 404 });
+  return j;
 }
 
 async function handleApi(req, res, pathname) {
@@ -788,13 +797,10 @@ async function handleApi(req, res, pathname) {
   if (pathname === "/api/jugadores" && method === "GET") {
     const pos = positions();
     const cfg = DB.config.puntos;
-    const list = [];
-    for (const p of DB.parejas) {
-      const sim = Rules.simulate(history(p), cfg);
-      for (const j of p.jugadores) {
-        list.push({ riotId: j.riotId, pareja: p.nombre, puesto: pos[p.id], tier: sim.tier, division: sim.division, pts: sim.pts });
-      }
-    }
+    const list = DB.jugadores.map(j => {
+      const sim = Rules.simulate(history(j), cfg);
+      return { riotId: j.riotId, puesto: pos[j.id], tier: sim.tier, division: sim.division, pts: sim.pts };
+    });
     list.sort((a, b) => a.puesto - b.puesto);
     return send(res, 200, { buscarCualquiera: BUSCAR_CUALQUIERA, jugadores: list });
   }
@@ -890,70 +896,65 @@ async function handleApi(req, res, pathname) {
     // Quita las partidas de Riot que quedan fuera del nuevo plazo (las manuales se respetan).
     // No se marcan como ignoradas: si se amplía el plazo, la próxima búsqueda las recupera.
     let quitadas = 0;
-    for (const p of DB.parejas) {
-      const antes = p.partidas.length;
-      p.partidas = p.partidas.filter(m => {
+    for (const j of DB.jugadores) {
+      const antes = j.partidas.length;
+      j.partidas = j.partidas.filter(m => {
         if (m.origen !== "riot") return true;
         const t = m.empezada || m.fecha;
         return t >= ini && t <= fin;
       });
-      quitadas += antes - p.partidas.length;
+      quitadas += antes - j.partidas.length;
     }
     save();
     return send(res, 200, { quitadas, estado: adminView() });
   }
 
-  if (parts[0] === "parejas") {
+  if (parts[0] === "jugadores") {
     if (parts.length === 1 && method === "POST") {
-      const input = await readPairInput(await readBody(req), null);
-      DB.parejas.push({ id: crypto.randomUUID(), nombre: input.nombre, jugadores: input.jugadores, partidas: [], ignoradas: [], posAnterior: null });
-      serf.sync();
+      const input = await readPlayerInput(await readBody(req), null);
+      DB.jugadores.push({ id: crypto.randomUUID(), riotId: input.riotId, puuid: input.puuid, partidas: [], ignoradas: [], posAnterior: null });
+      serf.sync(); // le crea sus enlaces de SERF SHELLS
       save();
       return send(res, 201, { avisos: input.avisos, estado: adminView() });
     }
     const id = parts[1];
     if (parts.length === 2 && method === "PUT") {
-      const input = await readPairInput(await readBody(req), findPair(id));
-      const p = findPair(id); // puede haberse borrado mientras se consultaba Riot
-      p.nombre = input.nombre;
-      // Quien sigue en la pareja conserva su enlace y sus castigos. Quien entra nuevo estrena el suyo, y cambia el
-      // de OBS para que el jugador anterior deje de verlo. Las conchas son del dúo y no se tocan
-      const nuevos = [];
-      p.jugadores = input.jugadores.map(j => {
-        const prev = p.jugadores.find(x => x.riotId.toLowerCase() === j.riotId.toLowerCase());
-        if (!prev) nuevos.push(j.riotId);
-        return Object.assign({}, prev, j);
-      });
-      if (nuevos.length) {
-        serf.changeObsLink(p);
-        input.avisos.push("Jugadores nuevos: " + nuevos.join(" y ") + ". Mándales su enlace personal; el enlace de OBS del dúo también ha cambiado.");
+      const input = await readPlayerInput(await readBody(req), findPlayer(id));
+      const j = findPlayer(id); // puede haberse borrado mientras se consultaba Riot
+      if (j.riotId.toLowerCase() !== input.riotId.toLowerCase()) {
+        // Otra cuenta: las partidas de Riot eran de la anterior. Las manuales, los enlaces y las conchas se quedan
+        const quitadas = j.partidas.filter(m => m.origen === "riot").length;
+        j.partidas = j.partidas.filter(m => m.origen !== "riot");
+        j.ignoradas = [];
+        if (quitadas) input.avisos.push("Se han quitado " + quitadas + " partidas de la cuenta anterior; la próxima búsqueda traerá las de la nueva.");
       }
-      serf.sync();
+      j.riotId = input.riotId;
+      j.puuid = input.puuid;
       save();
       return send(res, 200, { avisos: input.avisos, estado: adminView() });
     }
     if (parts.length === 2 && method === "DELETE") {
-      findPair(id);
-      DB.parejas = DB.parejas.filter(x => x.id !== id);
+      findPlayer(id);
+      DB.jugadores = DB.jugadores.filter(x => x.id !== id);
       serf.sync();
       save();
       return send(res, 200, { estado: adminView() });
     }
     if (parts[2] === "partidas" && parts.length === 3 && method === "POST") {
-      const p = findPair(id);
+      const j = findPlayer(id);
       const body = await readBody(req);
       if (typeof body.win !== "boolean") throw badRequest("Indica si fue victoria o derrota");
-      p.partidas.push({ id: "manual-" + crypto.randomUUID(), win: body.win, fecha: Date.now(), origen: "manual" });
+      j.partidas.push({ id: "manual-" + crypto.randomUUID(), win: body.win, fecha: Date.now(), origen: "manual" });
       save();
       return send(res, 201, { estado: adminView() });
     }
     if (parts[2] === "partidas" && parts.length === 4 && method === "DELETE") {
-      const p = findPair(id);
+      const j = findPlayer(id);
       const mid = decodeURIComponent(parts[3]);
-      const m = p.partidas.find(x => x.id === mid);
+      const m = j.partidas.find(x => x.id === mid);
       if (!m) throw Object.assign(new Error("Esa partida ya no existe"), { status: 404 });
-      p.partidas = p.partidas.filter(x => x.id !== mid);
-      if (m.origen === "riot") p.ignoradas.push(mid); // que no vuelva en la próxima sincronización
+      j.partidas = j.partidas.filter(x => x.id !== mid);
+      if (m.origen === "riot") j.ignoradas.push(mid); // que no vuelva en la próxima sincronización
       save();
       return send(res, 200, { estado: adminView() });
     }
@@ -1005,7 +1006,7 @@ process.on("SIGTERM", () => process.exit(0));
 
 server.listen(PORT, HOST, () => {
   if (SIN_VOLUMEN) console.warn("AVISO: este servicio de Railway no tiene volumen. Los datos se BORRARÁN en la próxima actualización.");
-  console.log("DuoDownQChallenge en http://" + (HOST === "0.0.0.0" ? "localhost" : HOST) + ":" + PORT);
+  console.log("DownQChallenge en http://" + (HOST === "0.0.0.0" ? "localhost" : HOST) + ":" + PORT);
   console.log("Panel de admin:   http://" + (HOST === "0.0.0.0" ? "localhost" : HOST) + ":" + PORT + "/admin.html");
   if (!ADMIN_PASSWORD) console.warn("AVISO: falta ADMIN_PASSWORD en .env, el panel de admin no dejará entrar.");
   if (!RIOT_KEY) console.warn("AVISO: no hay clave de Riot. Pégala en el panel de admin o en RIOT_API_KEY de .env.");

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Admin · DuoDownQChallenge</title>
+  <title>Admin · DownQChallenge</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@
   <div class="nav__inner">
     <a class="brand" href="index.html" aria-label="Volver a la web">
       <img class="brand__mark" src="img/mark.svg" alt="">
-      <span class="brand__name">DuoDownQ<b>Challenge</b></span>
+      <span class="brand__name">DownQ<b>Challenge</b></span>
     </a>
     <nav class="nav__links" aria-label="Admin">
       <a class="nav__admin" href="index.html">Ver la web</a>
@@ -48,7 +48,7 @@
 
   <div id="panel" hidden>
     <p class="notice notice--error" id="noVolume" hidden>
-      <b>Los datos se borrarán en la próxima actualización.</b> A este servicio de Railway le falta un volumen: añádelo con la ruta <code>/data</code> antes de inscribir parejas.
+      <b>Los datos se borrarán en la próxima actualización.</b> A este servicio de Railway le falta un volumen: añádelo con la ruta <code>/data</code> antes de inscribir jugadores.
     </p>
     <!-- Estado de Riot -->
     <section class="card status" aria-labelledby="statusTitle">
@@ -97,29 +97,25 @@
       <p class="hint">Solo cuentan las partidas que empiecen entre estas dos fechas. La hora es la de tu ordenador.</p>
     </form>
 
-    <!-- Nueva pareja -->
-    <form class="card pair-form" id="newPairForm" aria-labelledby="newPairTitle">
-      <h2 id="newPairTitle">Añadir pareja</h2>
-      <div class="pair-form__grid">
-        <label class="field"><span>Nombre de la pareja</span><input name="nombre" maxlength="40" required placeholder="Los Invencibles"></label>
-        <label class="field"><span>Jugador 1 · Riot ID</span><input name="j1" required placeholder="Nombre#EUW" autocomplete="off" spellcheck="false"></label>
-        <label class="field"><span>Jugador 2 · Riot ID</span><input name="j2" required placeholder="Nombre#EUW" autocomplete="off" spellcheck="false"></label>
+    <!-- Nuevo jugador -->
+    <form class="card pair-form" id="newPlayerForm" aria-labelledby="newPlayerTitle">
+      <h2 id="newPlayerTitle">Añadir jugador</h2>
+      <div class="pair-form__row">
+        <label class="field"><span>Riot ID</span><input name="riotId" required placeholder="Nombre#EUW" autocomplete="off" spellcheck="false"></label>
+        <button class="btn btn--gold btn--sm" type="submit">Añadir jugador</button>
       </div>
-      <div class="pair-form__actions">
-        <button class="btn btn--gold btn--sm" type="submit">Añadir pareja</button>
-        <p class="form-msg" role="alert"></p>
-      </div>
+      <p class="form-msg" role="alert"></p>
       <p class="hint">El Riot ID es lo que sale en el cliente: nombre, almohadilla y tag (por ejemplo <code>Faker#KR1</code>).</p>
     </form>
 
-    <!-- Parejas -->
-    <section aria-labelledby="pairsTitle">
+    <!-- Jugadores -->
+    <section aria-labelledby="playersTitle">
       <div class="admin__head">
-        <h2 id="pairsTitle">Parejas inscritas</h2>
-        <span class="admin__count" id="pairCount"></span>
+        <h2 id="playersTitle">Jugadores inscritos</h2>
+        <span class="admin__count" id="playerCount"></span>
       </div>
-      <p class="empty card" id="noPairs" hidden>Todavía no hay parejas. Añade la primera arriba.</p>
-      <div class="pairs" id="pairs"></div>
+      <p class="empty card" id="noPlayers" hidden>Todavía no hay jugadores. Añade el primero arriba.</p>
+      <div class="pairs" id="players"></div>
     </section>
 
     <!-- SERF SHELLS -->
@@ -133,14 +129,14 @@
       </div>
 
       <div class="card">
-        <h3>Dúos</h3>
-        <p class="hint">Las conchas y el enlace de OBS son del dúo: los dos los comparten. El enlace personal es de cada jugador y desde él también se copia el de OBS. Son secretos: si alguno se filtra, cámbialo y el anterior dejará de funcionar.</p>
+        <h3>Jugadores</h3>
+        <p class="hint">Cada jugador tiene sus conchas, su enlace personal (para lanzar, y desde él también se copia el de OBS) y su enlace de OBS. Son secretos: si alguno se filtra, cámbialo y el anterior dejará de funcionar.</p>
         <div id="sfPlayers"></div>
       </div>
 
       <form class="card" id="sfGive">
         <h3>Dar un castigo</h3>
-        <p class="hint">Sale al momento en el OBS del dúo, sin ruleta ni gastar conchas. Para quitarlo, usa «Quitar» junto al castigo de cada jugador.</p>
+        <p class="hint">Sale al momento en el OBS del jugador, sin ruleta ni gastar conchas. Para quitarlo, usa «Quitar» junto a su castigo.</p>
         <div class="sf__give">
           <label class="field"><span>Para</span><select name="para" required></select></label>
           <label class="field"><span>Castigo</span><select name="castigo" required></select></label>
@@ -155,7 +151,7 @@
 
       <div class="card">
         <h3>Lanzamientos</h3>
-        <p class="hint">«Terminar castigo» se lo quita a los dos. «Anular» además borra el lanzamiento y devuelve la concha al dúo que la lanzó. Si está saliendo en OBS, se corta al momento; «Borrar audio» solo corta la voz.</p>
+        <p class="hint">«Terminar castigo» se lo quita al jugador. «Anular» además borra el lanzamiento y devuelve la concha a quien la lanzó. Si está saliendo en OBS, se corta al momento; «Borrar audio» solo corta la voz.</p>
         <ul class="sf__throws" id="sfThrows"></ul>
       </div>
 

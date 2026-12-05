@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>DuoDownQChallenge</title>
-  <meta name="description" content="Torneo de clasificatoria por parejas: todas empiezan en Hierro IV, +30 PRZPOINTS por victoria y -10 por derrota. Gana la pareja que acabe más alto.">
+  <title>DownQChallenge</title>
+  <meta name="description" content="Torneo de clasificatoria en solitario: todos empiezan en Hierro IV, +30 PRZPOINTS por victoria y -10 por derrota. Gana quien acabe más alto.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
@@ -102,7 +102,7 @@
       <path d="M298 312 L240 306 L240 342 L298 348 L282 329 Z" fill="#7a5a22"/>
       <path d="M80 342 L66 330 L80 330 Z M240 342 L254 330 L240 330 Z" fill="#4a3612"/>
       <path d="M62 302 Q160 284 258 302 L258 336 Q160 318 62 336 Z" fill="url(#ddqRibbon)" stroke="#5a4317" stroke-width="1.5"/>
-      <text x="160" y="322" text-anchor="middle" font-family="Cinzel, 'Trajan Pro', Georgia, serif" font-weight="900" font-size="16" letter-spacing="3" fill="#2a1d08">DDQ CHALLENGE</text>
+      <text x="160" y="322" text-anchor="middle" font-family="Cinzel, 'Trajan Pro', Georgia, serif" font-weight="900" font-size="16" letter-spacing="3" fill="#2a1d08" textLength="178" lengthAdjust="spacingAndGlyphs">DOWNQ CHALLENGE</text>
     </g>
   </symbol>
   <symbol id="ddq-mark" viewBox="60 54 200 262">
@@ -117,7 +117,7 @@
   </symbol>
 </svg>
 
-<div id="intro" class="intro" aria-label="Bienvenida al DuoDownQChallenge">
+<div id="intro" class="intro" aria-label="Bienvenida al DownQChallenge">
   <canvas id="embers" class="intro__embers" aria-hidden="true"></canvas>
   <div class="intro__vignette" aria-hidden="true"></div>
   <svg class="intro__rune" viewBox="0 0 400 400" aria-hidden="true">
@@ -131,10 +131,10 @@
     <svg class="intro__crest" viewBox="0 0 320 352" aria-hidden="true"><use href="#ddq-crest"/></svg>
     <p class="intro__kicker" data-split>Bienvenido al</p>
     <div class="intro__title" role="heading" aria-level="1">
-      <span class="t-gold" data-split>DuoDownQ</span><span class="t-light" data-split>Challenge</span>
+      <span class="t-gold" data-split>DownQ</span><span class="t-light" data-split>Challenge</span>
     </div>
     <div class="intro__beam" aria-hidden="true"></div>
-    <p class="intro__tag">Torneo de dúos · Desde Hierro IV hasta la cima</p>
+    <p class="intro__tag">Torneo de solos · Desde Hierro IV hasta la cima</p>
   </div>
   <div class="intro__flash" aria-hidden="true"></div>
   <button type="button" class="intro__sound" id="soundToggle" aria-pressed="true" aria-label="Silenciar música">
@@ -146,9 +146,9 @@
 
 <header class="nav">
   <div class="nav__inner">
-    <a class="brand" href="#inicio" aria-label="DuoDownQChallenge, inicio">
+    <a class="brand" href="#inicio" aria-label="DownQChallenge, inicio">
       <svg class="brand__mark" viewBox="60 54 200 262" aria-hidden="true"><use href="#ddq-mark"/></svg>
-      <span class="brand__name">DuoDownQ<b>Challenge</b></span>
+      <span class="brand__name">DownQ<b>Challenge</b></span>
     </a>
     <nav class="nav__links" aria-label="Secciones">
       <a href="#ranking">Ranking</a>
@@ -190,13 +190,13 @@
         </div>
       </div>
 
-      <p class="hero__eyebrow"><span>Edición II</span>Torneo de clasificatoria por parejas</p>
+      <p class="hero__eyebrow"><span>Edición II</span>Torneo de clasificatoria en solitario</p>
       <h1 class="hero__title">
-        <span class="hero__name">DuoDownQ</span>
+        <span class="hero__name">DownQ</span>
         <span class="hero__sub">Challenge</span>
       </h1>
       <p class="hero__motto">Sube<i aria-hidden="true"></i>Resiste<i aria-hidden="true"></i>Corona la escalera</p>
-      <p class="hero__lead" id="heroLead">Durante el reto, cada pareja juega sus clasificatorias en dúo. Todas empiezan en Hierro IV: cada victoria suma +30 PRZPOINTS y cada derrota resta 10. Cuando el reloj llegue a cero, la pareja que esté más alto se lleva el título.</p>
+      <p class="hero__lead" id="heroLead">Durante el reto, cada jugador sube por su cuenta con sus clasificatorias. Todos empiezan en Hierro IV: cada victoria suma +30 PRZPOINTS y cada derrota resta 10. Cuando el reloj llegue a cero, quien esté más alto se lleva el título.</p>
 
       <aside class="clock" aria-labelledby="clockLabel">
         <p class="clock__label" id="clockLabel">El reto empieza en</p>
@@ -221,7 +221,7 @@
 
   <div class="wrap">
     <dl class="stats">
-      <div><dt>Parejas</dt><dd id="statPlayers">0</dd></div>
+      <div><dt>Jugadores</dt><dd id="statPlayers">0</dd></div>
       <div><dt>Duración</dt><dd id="statDays">0 días</dd></div>
       <div><dt>Líder actual</dt><dd id="statLeader">-</dd></div>
       <div><dt>Partidas jugadas</dt><dd id="statGames">0</dd></div>
@@ -250,7 +250,7 @@
       <img src="img/serf-shell.svg" alt="" width="96" height="96">
       <span>
         <b id="shellsTitle">SERF SHELLS</b>
-        <span>Un dúo la lanza, a otro le salta en directo y la ruleta elige su castigo.</span>
+        <span>Un jugador la lanza, a otro le salta en directo y la ruleta elige su castigo.</span>
       </span>
       <span class="shells__cta">Ver y lanzar</span>
     </a>
@@ -261,15 +261,15 @@
       <div class="section__head">
         <div>
           <p class="eyebrow">Clasificación en directo</p>
-          <h2 id="rankingTitle">Ranking de parejas</h2>
+          <h2 id="rankingTitle">Ranking de jugadores</h2>
         </div>
         <label class="search" for="searchInput">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <input id="searchInput" type="search" placeholder="Buscar pareja o jugador" autocomplete="off">
+          <input id="searchInput" type="search" placeholder="Buscar jugador" autocomplete="off">
         </label>
       </div>
 
-      <p class="sample-note">Datos de ejemplo. Las parejas reales aparecerán aquí cuando se cierren las inscripciones.</p>
+      <p class="sample-note">Datos de ejemplo. Los jugadores reales aparecerán aquí cuando se cierren las inscripciones.</p>
 
       <div class="podium" id="podium"></div>
 
@@ -278,7 +278,7 @@
           <thead>
             <tr>
               <th class="c-pos" scope="col">#</th>
-              <th class="c-player" scope="col">Pareja</th>
+              <th class="c-player" scope="col">Jugador</th>
               <th class="c-rank" scope="col">Rango</th>
               <th class="c-lp" scope="col">PRZPOINTS</th>
               <th class="c-wl" scope="col">V / D</th>
@@ -288,7 +288,7 @@
           </thead>
           <tbody id="ladderBody"></tbody>
         </table>
-        <p class="empty" id="emptyState" hidden>Ninguna pareja coincide con la búsqueda.</p>
+        <p class="empty" id="emptyState" hidden>Ningún jugador coincide con la búsqueda.</p>
       </div>
     </div>
   </section>
@@ -300,18 +300,18 @@
       <ol class="steps">
         <li>
           <span class="steps__n">1</span>
-          <h3>Apúntate en pareja</h3>
-          <p>Os inscribís de dos en dos, cada uno con una sola cuenta del servidor acordado. La pareja compite como un único equipo: no hay ranking individual.</p>
+          <h3>Apúntate</h3>
+          <p>Te inscribes con una sola cuenta del servidor acordado. Compites por tu cuenta: cada jugador tiene su puesto en el ranking.</p>
         </li>
         <li>
           <span class="steps__n">2</span>
-          <h3>Jugad juntos en el plazo</h3>
-          <p>Solo cuentan las clasificatorias Solo/Duo que la pareja juega junta entre la fecha de inicio y la de cierre. Sin smurfs.</p>
+          <h3>Juega en el plazo</h3>
+          <p>Cuentan todas las clasificatorias Solo/Duo de tu cuenta que empiecen entre la fecha de inicio y la de cierre. Sin smurfs.</p>
         </li>
         <li>
           <span class="steps__n">3</span>
           <h3>Sube con PRZPOINTS</h3>
-          <p>Todas las parejas empiezan en <b>Hierro IV</b> con 0 puntos. Cada victoria da <b>+30 PRZPOINTS</b> y cada derrota quita <b>-10</b>, igual para todas las cuentas. Con 100 subes de división, con los mismos rangos que en el juego.</p>
+          <p>Todos empiezan en <b>Hierro IV</b> con 0 puntos. Cada victoria da <b>+30 PRZPOINTS</b> y cada derrota quita <b>-10</b>, igual para todas las cuentas. Con 100 subes de división, con los mismos rangos que en el juego.</p>
         </li>
       </ol>
       <div class="tiebreak">
@@ -320,7 +320,7 @@
       </div>
       <div class="tiebreak">
         <h3>Si hay empate</h3>
-        <p>Con el mismo rango y los mismos PRZPOINTS, gana la pareja con mejor porcentaje de victorias. Si sigue el empate, gana la que haya necesitado menos partidas.</p>
+        <p>Con el mismo rango y los mismos PRZPOINTS, gana quien tenga mejor porcentaje de victorias. Si sigue el empate, gana quien haya necesitado menos partidas.</p>
       </div>
     </div>
   </section>
@@ -328,7 +328,7 @@
 
 <footer class="footer">
   <div class="wrap footer__inner">
-    <p><b>DuoDownQChallenge</b> · Torneo de la comunidad. No está afiliado ni respaldado por Riot Games.</p>
+    <p><b>DownQChallenge</b> · Torneo de la comunidad. No está afiliado ni respaldado por Riot Games.</p>
     <button type="button" class="btn btn--ghost btn--sm" id="replayIntro">Ver la intro otra vez</button>
   </div>
 </footer>

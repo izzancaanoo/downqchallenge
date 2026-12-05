@@ -2,7 +2,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var KEY = new URLSearchParams(location.hash.slice(1)).get("k") || "";
-  // Los dos del dúo usan el mismo enlace: este identificador distingue un OBS de otro, para que cada uno
+  // El mismo enlace puede estar en varios OBS: este identificador distingue uno de otro, para que cada uno
   // confirme lo que ha enseñado. Si no se puede guardar va vacío y el servidor usa uno común
   var OBS = (function () {
     try {
@@ -44,10 +44,6 @@
       queue = queue.filter(function (ev) { return ev.id !== d.id; });
       if (current && current.ev.id === d.id) current.cancel();
     });
-    on("para", function (d) {
-      queue.concat(current ? current.ev : []).forEach(function (ev) { if (ev.id === d.id) ev.para = d.para; });
-      if (current && current.ev.id === d.id) showWho(d.para);
-    });
     on("silenciar", function (d) {
       queue.forEach(function (ev) { if (ev.id === d.id) ev.audio = false; });
       if (current && current.ev.id === d.id) { current.ev.audio = false; current.stopVoice(); }
@@ -69,9 +65,7 @@
       .catch(function () { setTimeout(function () { ack(id); }, 5000); });
   }
 
-  function showWho(para) { $("prizeWho").textContent = "Castigo para " + (para === "Los dos" ? "los dos" : para); }
-
-  // Panel fijo con los castigos activos del dúo. Los que acaban de llegar se resaltan un momento
+  // Panel fijo con los castigos activos del jugador. Los que acaban de llegar se resaltan un momento
   var known = null;
   function renderPending(list) {
     var el = function (tag, text) { var e = document.createElement(tag); e.textContent = text; return e; };
@@ -80,7 +74,7 @@
     $("pendingTitle").textContent = list.length === 1 ? "Castigo activo" : "Castigos activos";
     $("pendingList").replaceChildren.apply($("pendingList"), list.map(function (p) {
       var li = document.createElement("li"), top = li.appendChild(document.createElement("div"));
-      top.append(el("b", p.nombre), el("em", p.para));
+      top.append(el("b", p.nombre));
       if (p.detalle) li.append(el("p", p.detalle));
       if (known && !known[p.id]) li.className = "is-new";
       return li;
@@ -267,9 +261,8 @@
     reset();
     $("hitKicker").textContent = ev.prueba ? "Esto es una prueba" : "¡Impacto!";
     $("from").textContent = ev.de;
-    $("fromPair").textContent = "(" + ev.dePareja + ")";
     $("to").textContent = ev.a;
-    showWho(ev.para);
+    $("prizeWho").textContent = "Castigo para " + ev.a;
     $("prize").textContent = ev.castigo.nombre;
     $("prizeDetail").textContent = ev.castigo.detalle;
 

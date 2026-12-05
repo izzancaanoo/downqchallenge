@@ -1,6 +1,6 @@
-# DuoDownQChallenge
+# DownQChallenge
 
-Web del torneo de clasificatoria Solo/Duo.
+Web del torneo individual de clasificatoria Solo/Duo.
 
 ## Arrancar la web con el servidor
 Hace falta Node.js 22 o superior.
@@ -9,8 +9,12 @@ Hace falta Node.js 22 o superior.
 3. Web: http://localhost:3000 · Panel de admin: http://localhost:3000/admin.html (botón «Admin» arriba).
 
 El servidor guarda todo en `data/torneo.json` y busca partidas en Riot cada `SYNC_MINUTES` minutos.
-Solo cuentan las clasificatorias Solo/Duo (cola 420) en las que **los dos** miembros de la pareja juegan
-en el mismo equipo, empezadas entre las fechas del reto. Las partidas repetidas (remake) no cuentan.
+Cuentan todas las clasificatorias Solo/Duo (cola 420) de cada jugador empezadas entre las fechas del reto, las juegue
+solo o con alguien en dúo (Riot no dice si iban juntos). Las partidas repetidas (remake) no cuentan.
+
+Si `data/torneo.json` es de cuando el torneo era por parejas, al arrancar se pasa solo a jugadores: cada miembro conserva
+su Riot ID y su enlace personal, recibe el saldo de conchas que tenía su dúo y un enlace de OBS nuevo. Las partidas se
+vuelven a buscar en Riot. La copia de antes del cambio queda en `data/torneo-parejas.json`.
 
 La web está en `public/`, que es lo único que se reparte. El código del servidor, `.env` y `data/` quedan fuera.
 
@@ -27,15 +31,15 @@ Con el servidor apagado, la portada enseña los datos de ejemplo de `public/js/d
 ## Panel de admin
 - Pegar una clave nueva de Riot: se prueba, se guarda en `.env` y se usa al momento sin reiniciar. Con claves de desarrollo
   muestra una cuenta atrás de 24 h desde que la pegas (en naranja cuando quedan menos de 2 h).
-- Añadir, editar y borrar parejas con el Riot ID de cada miembro (`Nombre#TAG`).
+- Añadir, editar y borrar jugadores con su Riot ID (`Nombre#TAG`). Si se cambia por otra cuenta, se quitan sus partidas de Riot.
 - Cambiar las fechas del reto.
 - «Buscar partidas ahora» para no esperar a la búsqueda automática.
-- Ver las partidas de cada pareja, quitar una detectada por error (no vuelve a contarse) o añadir victorias/derrotas a mano.
+- Ver las partidas de cada jugador, quitar una detectada por error (no vuelve a contarse) o añadir victorias/derrotas a mano.
 
 ## Buscador de jugadores
 `jugadores.html` (botón «Jugadores» arriba): buscas un Riot ID y ves su perfil al estilo de las webs de estadísticas,
 con el diseño del torneo:
-- Pareja, rango del torneo y PRZPOINTS; en cada partida del torneo, cuántos PRZPOINTS dio y si subió o bajó.
+- Puesto, rango del torneo y PRZPOINTS; en cada partida del torneo, cuántos PRZPOINTS dio y si subió o bajó.
 - Rango real de LoL (Solo/Duo y Flexible).
 - Historial con filtros (todas, Solo/Duo, Flexible, torneo): campeón, KDA, CS, daño, visión, objetos, hechizos, runas
   y los 10 jugadores; al desplegar, el marcador completo y la página de runas.
@@ -46,18 +50,15 @@ clave personal. Las partidas se guardan en `data/partidas/` y no se vuelven a pe
 Las imágenes vienen de Data Dragon, el repositorio oficial de Riot.
 
 ## SERF SHELLS
-Un dúo le lanza una concha a otro: a los dos miembros les sale en OBS con un mensaje de voz opcional (10 s)
-y una ruleta elige el mismo castigo para ambos.
-- **Por dúo:** el saldo de conchas y el enlace de OBS. Cualquiera de los dos puede gastar las conchas.
-- **Por jugador:** el enlace personal (para saber quién lanza) y los castigos, que pueden ser de uno o de los dos.
-- **Admin** (sección «Serf Shells» del panel): dar y quitar conchas a cada dúo; dar castigos a uno o a los dos y quitárselos
-  a cada uno; copiar, cambiar y probar enlaces; editar la ruleta (de 2 a 16 castigos); pausar lanzamientos o audios; y
+Un jugador le lanza una concha a otro: le sale en OBS con un mensaje de voz opcional (10 s) y una ruleta elige su castigo.
+- **Cada jugador tiene** su saldo de conchas, su enlace personal (para lanzar), su enlace de OBS y sus castigos.
+- **Admin** (sección «Serf Shells» del panel): dar y quitar conchas a cada jugador; darle castigos y quitárselos; copiar, cambiar y probar enlaces; editar la ruleta (de 2 a 16 castigos); pausar lanzamientos o audios; y
   terminar, reactivar o anular lanzamientos y borrar sus audios.
 - **Jugadores** (`serf-shells.html`): entran con su enlace personal, graban un mensaje con efectos de voz
   (`public/js/voz.js`), lo escuchan tal como sonará, lanzan, ven sus castigos y copian el enlace de OBS.
 - **OBS** (`obs.html`): fuente «Navegador» de 1920×1080. Arriba a la izquierda salen los castigos activos, qué hay que
-  hacer y quién los tiene. Cada OBS se identifica aparte, así que si uno está cerrado u oculto, el aviso le espera.
-- Los enlaces son secretos. Al cambiar a un jugador de la pareja o su enlace personal, cambia también el de OBS del dúo.
+  hacer. Si el enlace está en varios OBS, cada uno se identifica aparte, así que si uno está cerrado u oculto, el aviso le espera.
+- Los enlaces son secretos. Al cambiar el enlace personal de un jugador, cambia también su enlace de OBS.
 - El código del servidor está en `serf.js`; los datos, en `data/torneo.json`, y los audios, en `data/audios/`.
 - Para que lo usen los demás, la web tiene que estar en internet **con HTTPS**: sin él no se puede grabar con el micrófono.
   Si hay un proxy delante, tiene que permitir conexiones largas (SSE) y peticiones de 1 MB.
@@ -69,15 +70,15 @@ Netlify solo sirve para páginas estáticas y funciones cortas, así que no pued
 3. En **Variables** del servicio: `ADMIN_PASSWORD` (larga, con letras y símbolos). Opcionales: `RIOT_REGION`,
    `RIOT_PLATFORM`, `SYNC_MINUTES` y `BUSCAR_CUALQUIERA`. No hace falta poner ni `HOST` ni `PORT`.
 4. En **Settings → Networking**, pulsa **Generate Domain**. La dirección ya lleva HTTPS.
-5. Entra en `/admin.html`, pega la clave de Riot, añade las parejas y copia desde ahí los enlaces de SERF SHELLS.
+5. Entra en `/admin.html`, pega la clave de Riot, añade los jugadores y copia desde ahí los enlaces de SERF SHELLS.
 
 Cada `git push` a `main` actualiza la web, con un corte de unos segundos: no lo hagas en mitad del torneo. La clave de Riot
 pegada en el panel se guarda en el volumen y tiene prioridad sobre la variable `RIOT_API_KEY`. Los datos de tu ordenador
 y los de Railway son independientes. No pongas más de una réplica: el servidor guarda el estado en memoria.
 
 ## Qué editar
-- `public/js/rules.js`: reglas de PRZPOINTS y rangos (las usan la web y el servidor). El torneo es solo por parejas. Reglas:
-  - Todas las parejas empiezan en Hierro IV con 0 PRZPOINTS. Rangos iguales que en LoL (Hierro … Aspirante).
+- `public/js/rules.js`: reglas de PRZPOINTS y rangos (las usan la web y el servidor). El torneo es individual. Reglas:
+  - Todos los jugadores empiezan en Hierro IV con 0 PRZPOINTS. Rangos iguales que en LoL (Hierro … Aspirante).
   - Victoria +30, derrota -10. Con 100 PRZPOINTS se sube de división (lo que sobra se conserva).
   - Los PRZPOINTS no bajan de 0. Con 0, una derrota solo hace bajar de división si es la 3.ª seguida; se empieza en la división de abajo con 70.
   - De Hierro IV no se baja. Maestro, Gran Maestro y Aspirante no tienen divisiones (también 100 para pasar al siguiente).

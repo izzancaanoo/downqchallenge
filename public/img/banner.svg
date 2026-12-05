@@ -95,11 +95,11 @@
       <path d="M298 312 L240 306 L240 342 L298 348 L282 329 Z" fill="#7a5a22"/>
       <path d="M80 342 L66 330 L80 330 Z M240 342 L254 330 L240 330 Z" fill="#4a3612"/>
       <path d="M62 302 Q160 284 258 302 L258 336 Q160 318 62 336 Z" fill="url(#ddqRibbon)" stroke="#5a4317" stroke-width="1.5"/>
-      <text x="160" y="322" text-anchor="middle" font-family="Cinzel, 'Trajan Pro', Georgia, serif" font-weight="900" font-size="16" letter-spacing="3" fill="#2a1d08">DDQ CHALLENGE</text>
+      <text x="160" y="322" text-anchor="middle" font-family="Cinzel, 'Trajan Pro', Georgia, serif" font-weight="900" font-size="16" letter-spacing="3" fill="#2a1d08" textLength="178" lengthAdjust="spacingAndGlyphs">DOWNQ CHALLENGE</text>
     </g></g>
   <g font-family="Cinzel, 'Trajan Pro', Georgia, serif">
-    <text x="690" y="170" font-family="'Chakra Petch', 'Segoe UI', sans-serif" font-weight="700" font-size="22" letter-spacing="9" fill="#5fd4e6">TORNEO DE DÚOS · EDICIÓN II</text>
-    <text x="684" y="282" font-weight="900" font-size="100" fill="url(#bnTitle)" letter-spacing="1">DuoDownQ</text>
+    <text x="690" y="170" font-family="'Chakra Petch', 'Segoe UI', sans-serif" font-weight="700" font-size="22" letter-spacing="9" fill="#5fd4e6">TORNEO DE SOLOS · EDICIÓN II</text>
+    <text x="684" y="282" font-weight="900" font-size="100" fill="url(#bnTitle)" letter-spacing="1">DownQ</text>
     <text x="690" y="344" font-weight="800" font-size="46" fill="#f4f1ea" letter-spacing="22">CHALLENGE</text>
   </g>
   <rect x="690" y="374" width="600" height="2" fill="#e2b65c" opacity=".6"/>

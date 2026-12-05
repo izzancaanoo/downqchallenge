@@ -1,4 +1,4 @@
-/* Ranking de parejas (rango + PRZPOINTS), podio, estadísticas y cuenta atrás.
+/* Ranking de jugadores (rango + PRZPOINTS), podio, estadísticas y cuenta atrás.
  * Los datos vienen del servidor (/api/torneo). Si no hay servidor (p. ej. Live Server),
  * se usan los datos de ejemplo de js/data.js. */
 (function () {
@@ -31,11 +31,10 @@
     var m = String(name).match(/(\d+)$/);
     return m ? m[1] : String(name).charAt(0).toUpperCase();
   }
-  function members(t) { return t.jugadores.map(function (j) { return j.nombre; }).join(" & "); }
   function fmtPts(n) { return n.toLocaleString("es-ES"); }
 
   // Orden: rango y PRZPOINTS; empate -> % victorias; luego menos partidas
-  var teams = data.parejas.map(function (p) { return Object.assign({}, p, R.simulate(p.partidas, CFG)); });
+  var teams = data.jugadores.map(function (p) { return Object.assign({}, p, R.simulate(p.partidas, CFG)); });
   teams.sort(R.compare(CFG));
   teams.forEach(function (t, i) { t.pos = i + 1; });
 
@@ -45,16 +44,19 @@
     var when = data.sincronizado ? new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Madrid" }).format(new Date(data.sincronizado)) : null;
     note.textContent = teams.length
       ? "Las partidas se detectan solas cada " + (data.cadaMinutos || 10) + " min." + (when ? " Última actualización: " + when + "." : "")
-      : "Todavía no hay parejas inscritas.";
+      : "Todavía no hay jugadores inscritos.";
   }
 
   function emblem(t, lg) {
     return '<span class="emblem' + (lg ? " emblem--lg" : "") + '" style="--tc:' + TIER_COLOR[t.tier] + '" aria-hidden="true"><span>' + esc(short(t)) + "</span></span>";
   }
-  function duoBadge(t) {
+  function playerBadge(t) {
     var c = PLACE_COLOR[t.pos - 1] || "#e2b65c";
-    return '<span class="emblem emblem--duo" style="--tc:' + c + '" aria-hidden="true"><span>' +
-      esc(initial(t.jugadores[0].nombre)) + "<i>&amp;</i>" + esc(initial(t.jugadores[1].nombre)) + "</span></span>";
+    return '<span class="emblem emblem--player" style="--tc:' + c + '" aria-hidden="true"><span>' + esc(initial(t.nombre)) + "</span></span>";
+  }
+  // Con servidor, el nombre lleva a su perfil en el buscador de jugadores
+  function profileLink(t, html) {
+    return live && t.tag ? '<a class="player__link" href="jugadores.html?id=' + encodeURIComponent(t.nombre + t.tag) + '">' + html + "</a>" : html;
   }
   var riskTag = '<span class="risk" title="Con 0 PRZPOINTS y ' + (CFG.derrotasParaBajar - 1) + ' derrotas seguidas: si pierde la siguiente, baja de división">Riesgo de bajar</span>';
 
@@ -66,8 +68,8 @@
       (i === 0 ? crown : "") +
       emblem(t, true) +
       '<p class="podium__place">' + places[i] + " puesto</p>" +
-      '<h3 class="podium__name">' + esc(t.nombre) + "</h3>" +
-      '<p class="podium__members">' + esc(members(t)) + "</p>" +
+      '<h3 class="podium__name">' + profileLink(t, esc(t.nombre)) + "</h3>" +
+      '<p class="podium__members">' + esc(t.tag || "") + "</p>" +
       '<p class="podium__rank">' + esc(rankLabel(t)) + " · " + fmtPts(t.pts) + " PRZPOINTS</p>" +
       '<p class="podium__lp">' + t.v + "V / " + t.d + "D · " + Math.round(winrate(t) * 100) + "% victorias</p>" +
       "</article>";
@@ -87,16 +89,9 @@
         var w = r === "V";
         return '<span class="' + (w ? "w" : "l") + '" title="' + (w ? "Victoria" : "Derrota") + '">' + (w ? "V" : "D") + "</span>";
       }).join("");
-      var duo = t.jugadores.map(function (j) {
-        var label = esc(j.nombre) + (j.tag ? " <em>" + esc(j.tag) + "</em>" : "");
-        // Con servidor, cada nombre lleva a su perfil en el buscador de jugadores
-        return live && j.tag
-          ? '<a class="duo__member" href="jugadores.html?id=' + encodeURIComponent(j.nombre + j.tag) + '">' + label + "</a>"
-          : '<span class="duo__member">' + label + "</span>";
-      }).join('<span class="duo__amp" aria-hidden="true">&amp;</span>');
       return '<tr class="' + (t.pos === 1 ? "top1" : "") + '" style="--i:' + i + '">' +
         '<td class="c-pos"><div class="pos">' + t.pos + trend(t.cambio || 0) + "</div></td>" +
-        '<td class="c-player"><div class="player">' + duoBadge(t) + '<div><div class="player__name">' + esc(t.nombre) + '</div><div class="player__tag duo">' + duo + "</div></div></div></td>" +
+        '<td class="c-player"><div class="player">' + playerBadge(t) + '<div><div class="player__name">' + profileLink(t, esc(t.nombre)) + '</div><div class="player__tag">' + esc(t.tag || "") + "</div></div></div></td>" +
         '<td class="c-rank"><div class="rank">' + emblem(t) + '<span class="rank__name" style="color:' + TIER_COLOR[t.tier] + '">' + esc(rankLabel(t)) + "</span></div></td>" +
         '<td class="c-lp"><span class="lp">' + fmtPts(t.pts) + "</span>" + (t.enRiesgo ? riskTag : "") + "</td>" +
         '<td class="c-wl"><span class="wl"><b>' + t.v + "</b> / <i>" + t.d + "</i></span></td>" +
@@ -105,19 +100,16 @@
         "</tr>";
     }).join("");
     var empty = document.getElementById("emptyState");
-    empty.textContent = teams.length ? "Ninguna pareja coincide con la búsqueda." : "Todavía no hay parejas inscritas.";
+    empty.textContent = teams.length ? "Ningún jugador coincide con la búsqueda." : "Todavía no hay jugadores inscritos.";
     empty.hidden = list.length > 0;
   }
   render(teams);
 
-  // Busca por nombre de pareja o de cualquiera de sus jugadores
+  // Busca por nombre o por Riot ID completo (Nombre#TAG)
   document.getElementById("searchInput").addEventListener("input", function (e) {
     var q = e.target.value.trim().toLowerCase();
     render(teams.filter(function (t) {
-      if (!q) return true;
-      return [t.nombre].concat(t.jugadores.map(function (j) { return j.nombre; })).some(function (n) {
-        return n.toLowerCase().indexOf(q) !== -1;
-      });
+      return !q || (t.nombre + (t.tag || "")).toLowerCase().indexOf(q) !== -1;
     }));
   });
 
@@ -129,7 +121,7 @@
   document.getElementById("statDays").textContent = totalDays + " días";
   document.getElementById("statLeader").textContent = leader ? leader.nombre : "-";
   document.getElementById("statGames").textContent = teams.reduce(function (s, t) { return s + games(t); }, 0).toLocaleString("es-ES");
-  document.getElementById("heroLead").textContent = "Durante " + totalDays + " días, cada pareja juega sus clasificatorias en dúo empezando desde Hierro IV. Cada victoria suma +" + CFG.victoria + " PRZPOINTS y cada derrota resta " + Math.abs(CFG.derrota) + ". Cuando el reloj llegue a cero, la pareja que esté más alto se lleva el título.";
+  document.getElementById("heroLead").textContent = "Durante " + totalDays + " días, cada jugador sube por su cuenta con sus clasificatorias, empezando desde Hierro IV. Cada victoria suma +" + CFG.victoria + " PRZPOINTS y cada derrota resta " + Math.abs(CFG.derrota) + ". Cuando el reloj llegue a cero, quien esté más alto se lleva el título.";
 
 
   var fmt = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
@@ -177,15 +169,15 @@
   // Cinta de anuncios (se duplica para que el bucle no tenga corte)
   var dayFmt = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone: "Europe/Madrid" });
   var items = [
-    "Torneo de dúos",
+    "Torneo de solos",
     "Del " + dayFmt.format(start) + " al " + dayFmt.format(end),
     "Victoria +" + CFG.victoria + " PRZPOINTS",
     "Derrota " + CFG.derrota + " PRZPOINTS",
-    teams.length + " parejas aspirantes al trono",
+    teams.length + (teams.length === 1 ? " aspirante al trono" : " aspirantes al trono"),
     "Edición II",
     "Campeón de la edición I: giiliaras",
     "Todos empiezan en Hierro IV",
-    "Solo en dúo · Sin smurfs"
+    "Cada uno a lo suyo · Sin smurfs"
   ];
   var half = items.concat(items).map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("");
   document.getElementById("ticker").innerHTML = half + half;

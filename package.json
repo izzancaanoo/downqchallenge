@@ -1,8 +1,8 @@
 {
-  "name": "duodownqchallenge",
+  "name": "downqchallenge",
   "version": "1.0.0",
   "private": true,
-  "description": "Web del torneo DuoDownQChallenge",
+  "description": "Web del torneo DownQChallenge",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=22" }

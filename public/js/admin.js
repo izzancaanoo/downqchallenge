@@ -1,4 +1,4 @@
-/* Panel de admin: parejas, Riot IDs, fechas y sincronización con Riot. Habla con server.js. */
+/* Panel de admin: jugadores, Riot IDs, fechas y sincronización con Riot. Habla con server.js. */
 (function () {
   var TIER_COLOR = {
     "Hierro": "#8a7a72", "Bronce": "#b8794a", "Plata": "#a9b6c4", "Oro": "#e2b65c", "Platino": "#3fc2b2",
@@ -111,9 +111,9 @@
       df.fin.value = toLocalInput(s.config.fin);
     }
 
-    $("pairCount").textContent = s.parejas.length ? s.parejas.length + (s.parejas.length === 1 ? " pareja" : " parejas") : "";
-    $("noPairs").hidden = s.parejas.length > 0;
-    $("pairs").innerHTML = s.parejas.map(pairCard).join("");
+    $("playerCount").textContent = s.jugadores.length ? s.jugadores.length + (s.jugadores.length === 1 ? " jugador" : " jugadores") : "";
+    $("noPlayers").hidden = s.jugadores.length > 0;
+    $("players").innerHTML = s.jugadores.map(playerCard).join("");
   }
 
   /* ---------- Clave de Riot y cuenta atrás ---------- */
@@ -163,13 +163,13 @@
       .finally(function () { busy(btn, false); });
   });
 
-  function linkBadge(j) {
-    return j.vinculado
+  function linkBadge(p) {
+    return p.vinculado
       ? '<span class="link-badge ok" title="Cuenta encontrada en Riot">Vinculada</span>'
       : '<span class="link-badge" title="Se vinculará en la próxima búsqueda con la clave de Riot">Pendiente</span>';
   }
 
-  function pairCard(p) {
+  function playerCard(p) {
     var games = p.partidas.map(function (m) {
       var origin = m.origen === "riot"
         ? '<span class="game__origin" title="' + esc(m.id) + '">Riot · ' + esc(m.id) + "</span>"
@@ -185,20 +185,16 @@
       '<header class="pair__head">' +
         '<span class="pair__pos">' + p.puesto + "</span>" +
         "<div>" +
-          '<h3 class="pair__name">' + esc(p.nombre) + "</h3>" +
+          '<h3 class="pair__name">' + esc(p.riotId) + "</h3>" +
           '<p class="pair__stats"><b>' + esc(p.rango) + "</b> · " + p.pts + " PRZPOINTS · " + p.v + "V / " + p.d + "D" +
           (p.enRiesgo ? ' <span class="risk">Riesgo de bajar</span>' : "") + "</p>" +
         "</div>" +
       "</header>" +
       '<form class="pair__form" data-act="save">' +
-        '<div class="pair-form__grid">' +
-          '<label class="field"><span>Nombre de la pareja</span><input name="nombre" maxlength="40" required value="' + esc(p.nombre) + '"></label>' +
-          '<label class="field"><span>Jugador 1 · Riot ID ' + linkBadge(p.jugadores[0]) + '</span><input name="j1" required spellcheck="false" autocomplete="off" value="' + esc(p.jugadores[0].riotId) + '"></label>' +
-          '<label class="field"><span>Jugador 2 · Riot ID ' + linkBadge(p.jugadores[1]) + '</span><input name="j2" required spellcheck="false" autocomplete="off" value="' + esc(p.jugadores[1].riotId) + '"></label>' +
-        "</div>" +
+        '<label class="field"><span>Riot ID ' + linkBadge(p) + '</span><input name="riotId" required spellcheck="false" autocomplete="off" value="' + esc(p.riotId) + '"></label>' +
         '<div class="pair-form__actions">' +
           '<button class="btn btn--ghost btn--sm" type="submit">Guardar cambios</button>' +
-          '<button class="btn btn--danger btn--sm" type="button" data-act="del-pair">Borrar pareja</button>' +
+          '<button class="btn btn--danger btn--sm" type="button" data-act="del-player">Borrar jugador</button>' +
           '<p class="form-msg" role="alert"></p>' +
         "</div>" +
       "</form>" +
@@ -222,17 +218,17 @@
     else if (okMsg) toast(okMsg);
   }
 
-  function readPairForm(f) {
-    return { nombre: f.nombre.value, jugadores: [f.j1.value, f.j2.value] };
+  function readPlayerForm(f) {
+    return { riotId: f.riotId.value };
   }
 
-  $("newPairForm").addEventListener("submit", function (e) {
+  $("newPlayerForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var f = e.target, btn = f.querySelector("button[type=submit]"), msg = f.querySelector(".form-msg");
     msg.textContent = "";
-    busy(btn, true, "Comprobando cuentas…");
-    api("POST", "api/admin/parejas", readPairForm(f))
-      .then(function (r) { f.reset(); afterSave(r, "Pareja añadida"); })
+    busy(btn, true, "Comprobando cuenta…");
+    api("POST", "api/admin/jugadores", readPlayerForm(f))
+      .then(function (r) { f.reset(); afterSave(r, "Jugador añadido"); f.riotId.focus(); })
       .catch(function (err) { msg.textContent = err.message; })
       .finally(function () { busy(btn, false); });
   });
@@ -262,37 +258,37 @@
       .finally(function () { busy(btn, false); btn.disabled = !state.riotConfigurado; });
   });
 
-  var pairs = $("pairs");
+  var players = $("players");
 
-  pairs.addEventListener("toggle", function (e) {
+  players.addEventListener("toggle", function (e) {
     var card = e.target.closest(".pair");
     if (card && e.target.matches("details")) openGames[card.dataset.id] = e.target.open;
   }, true);
 
-  pairs.addEventListener("submit", function (e) {
+  players.addEventListener("submit", function (e) {
     e.preventDefault();
     var f = e.target, card = f.closest(".pair"), btn = f.querySelector("button[type=submit]"), msg = f.querySelector(".form-msg");
     msg.textContent = "";
-    busy(btn, true, "Comprobando cuentas…");
-    api("PUT", "api/admin/parejas/" + encodeURIComponent(card.dataset.id), readPairForm(f))
+    busy(btn, true, "Comprobando cuenta…");
+    api("PUT", "api/admin/jugadores/" + encodeURIComponent(card.dataset.id), readPlayerForm(f))
       .then(function (r) { afterSave(r, "Cambios guardados"); })
       .catch(function (err) { msg.textContent = err.message; busy(btn, false); });
   });
 
-  pairs.addEventListener("click", function (e) {
+  players.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-act]");
     if (!btn || btn.tagName === "FORM") return;
     var card = btn.closest(".pair"), id = card.dataset.id;
-    var p = state.parejas.filter(function (x) { return x.id === id; })[0];
-    var base = "api/admin/parejas/" + encodeURIComponent(id);
+    var p = state.jugadores.filter(function (x) { return x.id === id; })[0];
+    var base = "api/admin/jugadores/" + encodeURIComponent(id);
     var req;
 
-    if (btn.dataset.act === "del-pair") {
-      if (!confirm("¿Borrar la pareja «" + p.nombre + "» y todas sus partidas? No se puede deshacer.")) return;
-      req = api("DELETE", base).then(function (r) { afterSave(r, "Pareja borrada"); });
+    if (btn.dataset.act === "del-player") {
+      if (!confirm("¿Borrar a " + p.riotId + " con todas sus partidas, sus SERF SHELLS y sus enlaces? No se puede deshacer.")) return;
+      req = api("DELETE", base).then(function (r) { afterSave(r, "Jugador borrado"); });
     } else if (btn.dataset.act === "add-game") {
       var win = btn.dataset.win === "1";
-      req = api("POST", base + "/partidas", { win: win }).then(function (r) { afterSave(r, (win ? "Victoria" : "Derrota") + " añadida a " + p.nombre); });
+      req = api("POST", base + "/partidas", { win: win }).then(function (r) { afterSave(r, (win ? "Victoria" : "Derrota") + " añadida a " + p.riotId); });
     } else if (btn.dataset.act === "del-game") {
       if (!confirm("¿Quitar esta partida? Si venía de Riot no se volverá a contar.")) return;
       req = api("DELETE", base + "/partidas/" + encodeURIComponent(btn.dataset.game)).then(function (r) { afterSave(r, "Partida quitada"); });
@@ -305,7 +301,7 @@
   // Mantiene el estado al día mientras el panel está abierto (la sincronización automática corre en el servidor)
   setInterval(function () {
     if ($("panel").hidden || document.hidden) return;
-    if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#pairs, #newPairForm")) return;
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#players, #newPlayerForm")) return;
     api("GET", "api/admin/estado").then(render).catch(function (e) { if (e.status === 401) show("login"); });
   }, 60000);
 

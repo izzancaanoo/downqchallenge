@@ -784,10 +784,7 @@ body.revealed .crest { animation: crest-in 1.2s cubic-bezier(.2,1.2,.3,1) backwa
 .emblem--lg { width: 72px; height: 72px; }
 .emblem--lg span { font-size: 1.25rem; }
 .podium__card.p1 .emblem--lg { width: 88px; height: 88px; }
-.emblem--duo span { display: flex; align-items: baseline; gap: 1px; letter-spacing: -0.02em; }
-.emblem--duo span i { font-style: normal; font-size: 0.7em; opacity: .7; }
-.player .emblem--duo { width: 40px; height: 40px; }
-.player .emblem--duo span { font-size: 0.68rem; }
+.player .emblem--player { width: 40px; height: 40px; }
 
 /* ---------- Ladder table ---------- */
 .table-wrap {
@@ -850,11 +847,8 @@ body.revealed .ladder tbody tr { animation: row-in 0.6s calc(0.4s + var(--i) * 6
   font: 600 0.62rem/1 var(--ui); letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--loss); background: rgba(255, 93, 108, 0.12); border: 1px solid rgba(255, 93, 108, 0.35);
 }
-.duo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
-.duo__member em { font-style: normal; opacity: .7; }
-a.duo__member { text-decoration: none; }
-a.duo__member:hover { color: var(--gold-hi); text-decoration: underline; }
-.duo__amp { color: var(--gold); }
+.player__link { color: inherit; text-decoration: none; }
+.player__link:hover { color: var(--gold-hi); text-decoration: underline; }
 .wl b { color: var(--win); font-weight: 600; }
 .wl i { color: var(--loss); font-style: normal; font-weight: 600; }
 .wr { display: flex; align-items: center; gap: 10px; min-width: 130px; }
@@ -877,7 +871,7 @@ a.duo__member:hover { color: var(--gold-hi); text-decoration: underline; }
   .c-wr { display: none; }
   .ladder th, .ladder td { padding: 12px 10px; }
   .c-pos { width: 48px; }
-  .player .emblem--duo { display: none; }
+  .player .emblem--player { display: none; }
   .rank .emblem { display: none; }
   .rank__name { font-size: 0.82rem; }
   .risk { font-size: 0.55rem; padding: 2px 5px; }

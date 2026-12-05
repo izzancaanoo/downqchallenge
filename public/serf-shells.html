@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>SERF SHELLS · DuoDownQChallenge</title>
-  <meta name="description" content="Lanza una SERF SHELL a otro dúo del DuoDownQChallenge y la ruleta decidirá su castigo.">
+  <title>SERF SHELLS · DownQChallenge</title>
+  <meta name="description" content="Lanza una SERF SHELL a otro jugador del DownQChallenge y la ruleta decidirá su castigo.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
@@ -16,9 +16,9 @@
 <body class="serf">
 <header class="nav">
   <div class="nav__inner">
-    <a class="brand" href="index.html" aria-label="DuoDownQChallenge, inicio">
+    <a class="brand" href="index.html" aria-label="DownQChallenge, inicio">
       <img class="brand__mark" src="img/mark.svg" alt="">
-      <span class="brand__name">DuoDownQ<b>Challenge</b></span>
+      <span class="brand__name">DownQ<b>Challenge</b></span>
     </a>
     <nav class="nav__links" aria-label="Secciones">
       <a href="index.html#ranking">Ranking</a>
@@ -35,7 +35,7 @@
     <img src="img/serf-shell.svg" alt="" width="200" height="200">
     <div>
       <h1>SERF SHELLS</h1>
-      <p>Lánzale una a otro dúo: les saldrá en directo en OBS y la ruleta elegirá el castigo que los dos tendrán que cumplir en su siguiente partida.</p>
+      <p>Lánzale una a otro jugador: le saldrá en directo en OBS y la ruleta elegirá el castigo que tendrá que cumplir en su siguiente partida.</p>
     </div>
   </header>
 
@@ -58,16 +58,16 @@
           <h2 id="meName"></h2>
           <p id="mePair"></p>
         </div>
-        <p class="launch__count"><b id="meShells">0</b><span id="meShellsLabel">del dúo</span></p>
+        <p class="launch__count"><b id="meShells">0</b><span id="meShellsLabel">SERF SHELLS</span></p>
       </div>
 
       <div class="actives" id="actives" hidden>
-        <h3>Castigos activos de tu dúo</h3>
+        <h3>Tus castigos activos</h3>
         <ul id="activeList"></ul>
       </div>
 
       <fieldset>
-        <legend>¿A qué dúo?</legend>
+        <legend>¿A quién?</legend>
         <div class="targets" id="targets"></div>
       </fieldset>
 
@@ -92,8 +92,8 @@
     </form>
 
     <section class="serf__card obsbox" aria-labelledby="obsTitle">
-      <h2 id="obsTitle">OBS de tu dúo</h2>
-      <p>El enlace es el mismo para los dos. Cada uno lo añade en su OBS.</p>
+      <h2 id="obsTitle">Tu OBS</h2>
+      <p>Añade tu enlace de OBS para que los lanzamientos te salgan en el directo.</p>
       <p class="obsbox__state" id="obsState"></p>
       <div class="obsbox__actions">
         <button class="btn btn--gold btn--sm" type="button" id="obsCopy">Copiar enlace de OBS</button>
@@ -106,7 +106,7 @@
         <li>Deja desactivadas las opciones de apagar la fuente cuando no sea visible y de actualizar el navegador al activarse la escena.</li>
         <li>Colócala encima de todo. Si usas más escenas, añade <b>esta misma fuente</b> con «Añadir existente», para que el audio no suene dos veces.</li>
       </ol>
-      <p class="serf__hint">Tu enlace personal es solo tuyo; el de OBS lo compartes con tu dúo. No enseñes ninguno de los dos en directo.</p>
+      <p class="serf__hint">Los dos enlaces son solo tuyos: no se los pases a nadie ni los enseñes en directo.</p>
       <button class="serf__link" type="button" id="leave">Salir en este navegador</button>
     </section>
   </div>
@@ -125,7 +125,7 @@
 
 <footer class="footer">
   <div class="wrap footer__inner">
-    <p><b>DuoDownQChallenge</b> · Torneo de la comunidad. No está afiliado ni respaldado por Riot Games.</p>
+    <p><b>DownQChallenge</b> · Torneo de la comunidad. No está afiliado ni respaldado por Riot Games.</p>
   </div>
 </footer>
 
