@@ -1,0 +1,83 @@
+/* Aviso para instalar la app en el móvil (js/descargar-app.js). Sale como panel desde abajo. */
+.app-aviso {
+  width: min(100%, 30rem);
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow: visible;
+}
+.app-aviso::backdrop { background: rgba(3, 5, 10, 0.72); backdrop-filter: blur(3px); }
+.app-aviso[open] { animation: app-aviso-sube .35s cubic-bezier(.2, .8, .2, 1); }
+@keyframes app-aviso-sube { from { transform: translateY(40px); opacity: 0; } }
+
+.app-aviso__caja {
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 1.5rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(180deg, var(--ink-3), var(--ink-2));
+  box-shadow: 0 -20px 60px -20px rgba(0, 0, 0, 0.9);
+  text-align: center;
+}
+.app-aviso__escudo { width: 2.75rem; height: auto; color: var(--gold); }
+.app-aviso__titulo {
+  margin: 0.5rem 0 1.25rem;
+  font: 800 min(1.25rem, 6vw)/1.25 var(--display); /* «DownQChallenge» tiene que caber en 320 px */
+  overflow-wrap: anywhere;
+  color: var(--gold-hi);
+  text-wrap: balance;
+}
+.app-aviso__opciones { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.app-aviso__opcion { display: grid; gap: 0.4rem; }
+.app-aviso .btn { width: 100%; min-height: 44px; }
+.app-aviso__nota { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.app-aviso__pasos {
+  margin: 0;
+  padding-left: 1.4rem;
+  text-align: left;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.app-aviso__pasos b { color: var(--text); }
+.app-aviso__safari {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(226, 182, 92, 0.35);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: var(--gold-hi);
+}
+
+/* Google Play todavía no: borde discontinuo y la etiqueta, no solo el color */
+.app-aviso__proximamente {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  background: rgba(7, 10, 18, 0.4);
+  border: 1px dashed rgba(139, 149, 169, 0.6);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.app-aviso__etiqueta {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(139, 149, 169, 0.16);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--text);
+}
+.app-aviso__cerrar { margin-top: 1.25rem; }
+
+/* En tablets, centrado en vez de pegado abajo */
+@media (min-width: 640px) {
+  .app-aviso { margin: auto; }
+  .app-aviso__caja { border-bottom: 1px solid var(--line); border-radius: 18px; padding-bottom: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-aviso[open] { animation: none; }
+}

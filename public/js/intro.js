@@ -121,6 +121,8 @@
     intro.classList.add("is-leaving");
     document.body.classList.remove("intro-active");
     document.body.classList.add("revealed");
+    // Para quien quiera hacer algo al acabar la intro (por ejemplo, js/descargar-app.js)
+    document.dispatchEvent(new CustomEvent("ddq:intro-terminada"));
     setTimeout(function () {
       cancelAnimationFrame(raf);
       intro.hidden = true;
