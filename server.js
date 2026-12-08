@@ -700,7 +700,7 @@ const TYPES = {
   ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".json": "application/json", ".txt": "text/plain; charset=utf-8"
 };
 const PUBLIC_DIRS = ["css", "js", "img", "app"]; // app/: la app de iPhone (PWA), del proyecto downqchallenge-pwa
-const PUBLIC_FILES = ["index.html", "admin.html", "jugadores.html", "serf-shells.html", "obs.html"];
+const PUBLIC_FILES = ["index.html", "admin.html", "jugadores.html", "serf-shells.html", "obs.html", "privacidad.html"];
 
 function send(res, status, body, headers) {
   res.writeHead(status, Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, headers));
