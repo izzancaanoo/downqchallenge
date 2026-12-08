@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="60 54 200 262">
+  <defs>
+    <linearGradient id="ddqGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3cf"/><stop offset=".28" stop-color="#f0c96f"/><stop offset=".55" stop-color="#9a7230"/><stop offset=".78" stop-color="#f6d88e"/><stop offset="1" stop-color="#a47a33"/>
+    </linearGradient>
+    <linearGradient id="ddqGoldV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff0c4"/><stop offset=".45" stop-color="#e2b65c"/><stop offset="1" stop-color="#8a6a2c"/>
+    </linearGradient>
+    <linearGradient id="ddqSteel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2a47"/><stop offset=".6" stop-color="#0d1424"/><stop offset="1" stop-color="#05080f"/>
+    </linearGradient>
+    <radialGradient id="ddqCore" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#5fd4e6" stop-opacity=".55"/><stop offset=".6" stop-color="#5fd4e6" stop-opacity=".12"/><stop offset="1" stop-color="#5fd4e6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ddqRibbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe2a3"/><stop offset=".5" stop-color="#d6a64e"/><stop offset="1" stop-color="#8a6a2c"/>
+    </linearGradient>
+    <path id="ddqLeaf" d="M0 0 C5 -7.5 15 -9 23 -1.5 C15 5 6 5 0 0Z" fill="url(#ddqGoldV)"/>
+    <path id="ddqShield" d="M160 62 L252 94 V178 C252 240 210 284 160 308 C110 284 68 240 68 178 V94 Z"/>
+    <clipPath id="ddqClip"><use href="#ddqShield"/></clipPath>
+  </defs>
+  
+  <use href="#ddqShield" fill="url(#ddqSteel)" stroke="url(#ddqGold)" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M160 78 L238 105 V178 C238 231 203 268 160 290 C117 268 82 231 82 178 V105 Z" fill="none" stroke="#5fd4e6" stroke-opacity=".45" stroke-width="1.4"/>
+    <circle cx="160" cy="182" r="66" fill="url(#ddqCore)"/>
+    <polygon points="160.0,124.0 210.2,153.0 210.2,211.0 160.0,240.0 109.8,211.0 109.8,153.0" fill="none" stroke="url(#ddqGold)" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="160.0,136.0 199.8,159.0 199.8,205.0 160.0,228.0 120.2,205.0 120.2,159.0" fill="#070a12" fill-opacity=".55" stroke="#ffe2a3" stroke-opacity=".35" stroke-width="1.2"/>
+    <path d="M160 108 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 l9 -3 Z" fill="#fff3cf"/>
+    <path d="M132 160 L160 186 L188 160" fill="none" stroke="url(#ddqGoldV)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M136 184 L160 206 L184 184" fill="none" stroke="#5fd4e6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+</svg>
