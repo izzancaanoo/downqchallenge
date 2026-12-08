@@ -697,9 +697,9 @@ function samePassword(given) {
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon",
-  ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".json": "application/json"
+  ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".json": "application/json", ".txt": "text/plain; charset=utf-8"
 };
-const PUBLIC_DIRS = ["css", "js", "img"];
+const PUBLIC_DIRS = ["css", "js", "img", "app"]; // app/: la app de iPhone (PWA), del proyecto downqchallenge-pwa
 const PUBLIC_FILES = ["index.html", "admin.html", "jugadores.html", "serf-shells.html", "obs.html"];
 
 function send(res, status, body, headers) {
@@ -712,6 +712,9 @@ function serveStatic(req, res, pathname) {
   try { rel = decodeURIComponent(pathname).replace(/^\/+/, "") || "index.html"; }
   catch { return send(res, 400, { error: "Dirección no válida" }); }
   if (PUBLIC_FILES.includes(rel + ".html")) rel += ".html";
+  // La app de iPhone vive en /app/: sin la barra final, sus rutas relativas no funcionarían
+  if (rel === "app") { res.writeHead(301, { Location: "/app/" }); return res.end(); }
+  if (rel === "app/") rel = "app/index.html";
   // La ruta se comprueba YA decodificada: nada de «..», barras invertidas ni archivos ocultos
   const segments = rel.split("/");
   const safe = !/[\\\0]/.test(rel) && segments.every(x => x && !x.startsWith("."));
