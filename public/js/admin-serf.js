@@ -43,9 +43,9 @@ window.AdminSerf = (function () {
     Serf.setHTML($("sfPlayers"), s.jugadores.length ? s.jugadores.map(function (j) {
       var n = j.obsConectados;
       return '<div class="sf__pair"><div class="sf__top">' +
-          '<div class="sf__who"><h4>' + esc(j.riotId) + '</h4><small class="' + (n ? "ok" : "") + '">' +
+          '<div class="sf__who"><h4>' + esc(j.nombre) + '</h4><small class="' + (n ? "ok" : "") + '">' +
             (!n ? "OBS sin conectar" : n === 1 ? "1 OBS conectado" : n + " OBS conectados") + "</small></div>" +
-          '<div class="sf__step" role="group" aria-label="SERF SHELLS de ' + esc(j.riotId) + '">' +
+          '<div class="sf__step" role="group" aria-label="SERF SHELLS de ' + esc(j.nombre) + '">' +
             btn("menos", j.id, '<span aria-label="Quitar una">−</span>', "sf__pm") + "<output>" + j.shells + "</output>" +
             btn("mas", j.id, '<span aria-label="Dar una">+</span>', "sf__pm") + "</div>" +
           '<div class="sf__links">' + btn("obs", j.id, "Copiar enlace de OBS") + btn("probar", j.id, "Probar OBS") +
@@ -54,7 +54,7 @@ window.AdminSerf = (function () {
         '<div class="sf__player"><b>Castigos activos</b>' +
           '<ul class="sf__active">' + (j.castigos.length ? j.castigos.map(function (c) {
             return '<li title="' + esc(c.detalle) + '"><span>' + esc(c.nombre) + "</span>" +
-              btn("quitar", c.id, '<span aria-label="Quitar ' + esc(c.nombre) + " a " + esc(j.riotId) + '">Quitar</span>') + "</li>";
+              btn("quitar", c.id, '<span aria-label="Quitar ' + esc(c.nombre) + " a " + esc(j.nombre) + '">Quitar</span>') + "</li>";
           }).join("") : '<li class="sf__none">Sin castigos</li>') + "</ul>" +
           '<div class="sf__links">' + btn("personal", j.id, "Copiar enlace personal") + btn("enlace", j.id, "Cambiar enlace personal") + "</div>" +
         "</div></div>";
@@ -87,7 +87,7 @@ window.AdminSerf = (function () {
   }
   function renderGive(s) {
     setOptions(give.para, '<option value="">Elige…</option>' + s.jugadores.map(function (j) {
-      return '<option value="' + esc(j.id) + '">' + esc(j.riotId) + "</option>";
+      return '<option value="' + esc(j.id) + '">' + esc(j.nombre) + "</option>";
     }).join(""));
     setOptions(give.castigo, '<option value="">Elige…</option>' + s.castigos.map(function (c) {
       return '<option value="' + esc(c.id) + '">' + esc(c.nombre) + "</option>";
@@ -179,14 +179,14 @@ window.AdminSerf = (function () {
       var base = "/jugadores/" + id;
       if (what === "mas") act("POST", base + "/shells", { cambio: 1 });
       else if (what === "menos") act("POST", base + "/shells", { cambio: -1 });
-      else if (what === "obs") copy("obs.html", j.claveObs, "Enlace de OBS de " + j.riotId);
-      else if (what === "probar") act("POST", base + "/probar", {}, "Prueba enviada a " + j.riotId);
-      else if (what === "enlace-obs" && confirm("¿Cambiar el enlace de OBS de " + j.riotId + "? El actual dejará de funcionar y tendrá que poner el nuevo en OBS.")) {
+      else if (what === "obs") copy("obs.html", j.claveObs, "Enlace de OBS de " + j.nombre);
+      else if (what === "probar") act("POST", base + "/probar", {}, "Prueba enviada a " + j.nombre);
+      else if (what === "enlace-obs" && confirm("¿Cambiar el enlace de OBS de " + j.nombre + "? El actual dejará de funcionar y tendrá que poner el nuevo en OBS.")) {
         act("POST", base + "/enlace-obs", {}, "Enlace de OBS cambiado");
       }
-      else if (what === "personal") copy("serf-shells.html", j.claveJugador, "Enlace personal de " + j.riotId);
-      else if (what === "enlace" && confirm("¿Cambiar el enlace personal de " + j.riotId + "? Por seguridad también cambiará su enlace de OBS, y tendrá que poner el nuevo.")) {
-        act("POST", base + "/enlace", {}, "Enlaces cambiados: manda a " + j.riotId + " su nuevo enlace personal");
+      else if (what === "personal") copy("serf-shells.html", j.claveJugador, "Enlace personal de " + j.nombre);
+      else if (what === "enlace" && confirm("¿Cambiar el enlace personal de " + j.nombre + "? Por seguridad también cambiará su enlace de OBS, y tendrá que poner el nuevo.")) {
+        act("POST", base + "/enlace", {}, "Enlaces cambiados: manda a " + j.nombre + " su nuevo enlace personal");
       }
     }
   });

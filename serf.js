@@ -127,7 +127,8 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     if (!j) throw fail(401, "Este enlace ya no es válido. Pide uno nuevo al organizador.");
     return j;
   }
-  const shortName = riotId => riotId.slice(0, riotId.lastIndexOf("#"));
+  // Nombre del jugador en el torneo: el que le puso el admin o el de su Riot ID
+  const shortName = j => j.nombre || j.riotId.slice(0, j.riotId.lastIndexOf("#"));
 
   /* ---------------------------------------------------- avisos a los OBS */
 
@@ -214,7 +215,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     return {
       activo: s.activo, audio: s.audio, segundos: AUDIO_SECONDS, frecuencia: AUDIO_RATE,
       castigos: s.castigos.map(c => ({ nombre: c.nombre, detalle: c.detalle })),
-      jugadores: DB.jugadores.map(j => ({ id: j.id, nombre: shortName(j.riotId), tag: j.riotId.slice(j.riotId.lastIndexOf("#")) })),
+      jugadores: DB.jugadores.map(j => ({ id: j.id, nombre: shortName(j), tag: j.nombre ? j.riotId : j.riotId.slice(j.riotId.lastIndexOf("#")) })),
       lanzamientos: s.lanzamientos.slice(-15).reverse().map(l => ({
         id: l.id, fecha: l.fecha, de: l.de.nombre, a: l.a.nombre, activo: Boolean(activeOf(l)),
         // Sin destripes: el castigo no es público hasta que ha salido en algún OBS
@@ -225,7 +226,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
 
   function playerView(j) {
     return {
-      id: j.id, nombre: shortName(j.riotId), riotId: j.riotId,
+      id: j.id, nombre: shortName(j), riotId: j.riotId,
       shells: j.shells, claveObs: j.claveObs, obsConectados: connected(j.id),
       activos: activeFor(j.id)
     };
@@ -236,7 +237,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     return {
       activo: s.activo, audio: s.audio, castigos: s.castigos, maxCastigos: MAX_CASTIGOS,
       jugadores: DB.jugadores.map(j => ({
-        id: j.id, riotId: j.riotId, shells: j.shells, claveJugador: j.claveJugador, claveObs: j.claveObs,
+        id: j.id, nombre: shortName(j), riotId: j.riotId, shells: j.shells, claveJugador: j.claveJugador, claveObs: j.claveObs,
         obsConectados: connected(j.id),
         castigos: s.activos.filter(a => a.jugador === j.id).map(a => ({ ...activeView(a), ruleta: Boolean(a.lanzamiento) }))
       })),
@@ -275,8 +276,8 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     const indice = crypto.randomInt(s.castigos.length);
     const l = {
       id: crypto.randomUUID(), intento: body.intento, fecha: Date.now(),
-      de: { jugador: jugador.id, nombre: shortName(jugador.riotId) },
-      a: { id: target.id, nombre: shortName(target.riotId) },
+      de: { jugador: jugador.id, nombre: shortName(jugador) },
+      a: { id: target.id, nombre: shortName(target) },
       opciones: s.castigos.map(c => c.nombre), indice, giro: crypto.randomInt(1000) / 1000,
       castigo: { nombre: s.castigos[indice].nombre, detalle: s.castigos[indice].detalle },
       audio: Boolean(wav), vistos: {}
@@ -312,7 +313,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     if (!connected(jugador.id)) throw fail(409, "No hay ningún OBS conectado. Añade el enlace de OBS como «Navegador» en OBS y vuelve a probar.");
     const s = DB.serf, indice = crypto.randomInt(s.castigos.length);
     emit(jugador.id, "lanzamiento", {
-      id: "prueba-" + crypto.randomUUID(), prueba: true, de: "El organizador", a: shortName(jugador.riotId),
+      id: "prueba-" + crypto.randomUUID(), prueba: true, de: "El organizador", a: shortName(jugador),
       opciones: s.castigos.map(c => c.nombre), indice, giro: 0.5,
       castigo: { nombre: s.castigos[indice].nombre, detalle: s.castigos[indice].detalle }, audio: false
     });
@@ -360,7 +361,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
 
     if (route === "GET obs") {
       const jugador = requireObs(query.get("k"));
-      return send(res, 200, { nombre: shortName(jugador.riotId) });
+      return send(res, 200, { nombre: shortName(jugador) });
     }
     if (route === "GET obs/eventos") return openStream(req, res, query.get("k"), obsId(query.get("o")));
     if (route === "POST obs/visto") {

@@ -271,3 +271,4 @@
   .tabs { width: 100%; }
   .tabs button { flex: 1; padding: 8px 4px; font-size: 0.68rem; }
 }
+.profile__riot { color: var(--muted); font-weight: 500; margin-top: 2px; overflow-wrap: anywhere; }

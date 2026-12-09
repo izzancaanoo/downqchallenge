@@ -56,7 +56,11 @@
   }
   // Con servidor, el nombre lleva a su perfil en el buscador de jugadores
   function profileLink(t, html) {
-    return live && t.tag ? '<a class="player__link" href="jugadores.html?id=' + encodeURIComponent(t.nombre + t.tag) + '">' + html + "</a>" : html;
+    return live && t.tag ? '<a class="player__link" href="jugadores.html?id=' + encodeURIComponent(t.riotId || t.nombre + t.tag) + '">' + html + "</a>" : html;
+  }
+  // Debajo del nombre: el Riot ID entero si el jugador tiene un nombre propio, o solo el tag
+  function subName(t) {
+    return t.riotId && t.riotId.slice(0, t.riotId.lastIndexOf("#")) !== t.nombre ? t.riotId : t.tag || "";
   }
   var riskTag = '<span class="risk" title="Con 0 PRZPOINTS y ' + (CFG.derrotasParaBajar - 1) + ' derrotas seguidas: si pierde la siguiente, baja de división">Riesgo de bajar</span>';
 
@@ -69,7 +73,7 @@
       emblem(t, true) +
       '<p class="podium__place">' + places[i] + " puesto</p>" +
       '<h3 class="podium__name">' + profileLink(t, esc(t.nombre)) + "</h3>" +
-      '<p class="podium__members">' + esc(t.tag || "") + "</p>" +
+      '<p class="podium__members">' + esc(subName(t)) + "</p>" +
       '<p class="podium__rank">' + esc(rankLabel(t)) + " · " + fmtPts(t.pts) + " PRZPOINTS</p>" +
       '<p class="podium__lp">' + t.v + "V / " + t.d + "D · " + Math.round(winrate(t) * 100) + "% victorias</p>" +
       "</article>";
@@ -91,7 +95,7 @@
       }).join("");
       return '<tr class="' + (t.pos === 1 ? "top1" : "") + '" style="--i:' + i + '">' +
         '<td class="c-pos"><div class="pos">' + t.pos + trend(t.cambio || 0) + "</div></td>" +
-        '<td class="c-player"><div class="player">' + playerBadge(t) + '<div><div class="player__name">' + profileLink(t, esc(t.nombre)) + '</div><div class="player__tag">' + esc(t.tag || "") + "</div></div></div></td>" +
+        '<td class="c-player"><div class="player">' + playerBadge(t) + '<div><div class="player__name">' + profileLink(t, esc(t.nombre)) + '</div><div class="player__tag">' + esc(subName(t)) + "</div></div></div></td>" +
         '<td class="c-rank"><div class="rank">' + emblem(t) + '<span class="rank__name" style="color:' + TIER_COLOR[t.tier] + '">' + esc(rankLabel(t)) + "</span></div></td>" +
         '<td class="c-lp"><span class="lp">' + fmtPts(t.pts) + "</span>" + (t.enRiesgo ? riskTag : "") + "</td>" +
         '<td class="c-wl"><span class="wl"><b>' + t.v + "</b> / <i>" + t.d + "</i></span></td>" +
@@ -109,7 +113,7 @@
   document.getElementById("searchInput").addEventListener("input", function (e) {
     var q = e.target.value.trim().toLowerCase();
     render(teams.filter(function (t) {
-      return !q || (t.nombre + (t.tag || "")).toLowerCase().indexOf(q) !== -1;
+      return !q || (t.nombre + (t.tag || "") + " " + (t.riotId || "")).toLowerCase().indexOf(q) !== -1;
     }));
   });
 

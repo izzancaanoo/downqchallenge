@@ -107,6 +107,7 @@ body.admin { min-height: 100vh; }
   background: linear-gradient(135deg, var(--gold-hi), var(--gold));
 }
 .pair__name { font: 700 1.2rem/1.2 var(--ui); overflow-wrap: anywhere; }
+.pair__riot { color: var(--muted); font: 500 0.85rem/1.2 var(--ui); margin-left: 6px; }
 .pair__stats { color: var(--muted); font-size: 0.9rem; }
 .pair__stats b { color: var(--tc); }
 .pair__stats .risk { display: inline-block; margin: 0 0 0 6px; vertical-align: middle; }

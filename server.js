@@ -184,6 +184,11 @@ function splitRiotId(riotId) {
   return { gameName: riotId.slice(0, i), tagLine: riotId.slice(i + 1) };
 }
 
+// Nombre con el que sale el jugador en toda la web: el que le pone el admin o, si no tiene, el de su Riot ID
+function displayName(j) {
+  return j.nombre || splitRiotId(j.riotId).gameName;
+}
+
 // Lo que ve cualquiera: mismo formato que js/data.js
 function publicView() {
   const pos = positions();
@@ -194,7 +199,7 @@ function publicView() {
     jugadores: DB.jugadores.map(j => {
       const r = splitRiotId(j.riotId);
       return {
-        nombre: r.gameName, tag: "#" + r.tagLine,
+        nombre: displayName(j), tag: "#" + r.tagLine, riotId: j.riotId,
         partidas: history(j),
         cambio: j.posAnterior ? j.posAnterior - pos[j.id] : 0
       };
@@ -220,6 +225,8 @@ function adminView() {
       return {
         id: j.id,
         puesto: i + 1,
+        nombre: displayName(j),
+        apodo: j.nombre || "",
         riotId: j.riotId,
         vinculado: Boolean(j.puuid),
         rango: t.division ? t.tier + " " + t.division : t.tier,
@@ -479,8 +486,9 @@ function findRegistered(riotId) {
   return DB.jugadores.find(j => j.riotId.toLowerCase() === key) || null;
 }
 
+// Riot ID en minúsculas -> nombre en el torneo
 function registeredNames() {
-  return new Set(DB.jugadores.map(j => j.riotId.toLowerCase()));
+  return new Map(DB.jugadores.map(j => [j.riotId.toLowerCase(), displayName(j)]));
 }
 
 // Situación del jugador en el torneo y lo que dio cada partida suya
@@ -511,6 +519,7 @@ function summarizeMatch(m, puuid, deltas, inscritos) {
     return {
       nombre, tag, yo: x.puuid === puuid,
       inscrito: Boolean(tag) && inscritos.has((nombre + "#" + tag).toLowerCase()),
+      apodo: (tag && inscritos.get((nombre + "#" + tag).toLowerCase())) || null,
       campeonId: x.championId, campeon: x.championName, nivel: x.champLevel, posicion: x.teamPosition || "",
       k: x.kills, d: x.deaths, a: x.assists,
       cs: (x.totalMinionsKilled || 0) + (x.neutralMinionsKilled || 0),
@@ -584,6 +593,7 @@ async function playerProfile(riotId, filtro, inicio) {
   const inscritos = registeredNames();
   const name = cuenta ? { nombre: cuenta.gameName, tag: cuenta.tagLine } : splitRiotId(riotId);
   return {
+    apodo: reg ? displayName(reg) : null,
     cuenta: { nombre: name.nombre || name.gameName, tag: name.tag || name.tagLine, nivel: invocador ? invocador.summonerLevel : null, icono: invocador ? invocador.profileIconId : null },
     rangos: { solo: rango("RANKED_SOLO_5x5"), flex: rango("RANKED_FLEX_SR") },
     torneo: torneo && Object.assign({}, torneo, { deltas: undefined, partidasTorneo: undefined }),
@@ -758,11 +768,25 @@ function cleanRiotId(v) {
   return s;
 }
 
+const NAME_MAX = 24;
+
+// Nombre opcional que pone el admin. Vacío = se usa el del Riot ID
+function cleanName(v) {
+  const s = String(v || "").replace(/\s+/g, " ").trim();
+  if (s.length > NAME_MAX) throw badRequest("El nombre puede tener como mucho " + NAME_MAX + " caracteres");
+  if (/[<>#]/.test(s)) throw badRequest("El nombre no puede llevar los caracteres < > #");
+  return s;
+}
+
 // Valida el Riot ID e intenta vincular la cuenta con Riot si hay clave
 async function readPlayerInput(body, existing) {
   const riotId = cleanRiotId(body.riotId);
   const other = DB.jugadores.find(j => j !== existing && j.riotId.toLowerCase() === riotId.toLowerCase());
   if (other) throw badRequest(other.riotId + " ya está inscrito");
+  const nombre = cleanName(body.nombre);
+  const key = (nombre || splitRiotId(riotId).gameName).toLowerCase();
+  const twin = DB.jugadores.find(j => j !== existing && displayName(j).toLowerCase() === key);
+  if (twin) throw badRequest("Ya hay un jugador que sale como «" + displayName(twin) + "» (" + twin.riotId + "). Ponle otro nombre.");
 
   const avisos = [];
   const same = existing && existing.riotId.toLowerCase() === riotId.toLowerCase();
@@ -777,7 +801,7 @@ async function readPlayerInput(body, existing) {
   }
   if (epoch !== idsEpoch) puuid = null; // se vincula en la próxima búsqueda
   if (!RIOT_KEY) avisos.push("Sin clave de Riot: la cuenta se vinculará cuando configures RIOT_API_KEY.");
-  return { riotId, puuid: puuid || null, avisos };
+  return { riotId, nombre, puuid: puuid || null, avisos };
 }
 
 function findPlayer(id) {
@@ -797,7 +821,7 @@ async function handleApi(req, res, pathname) {
     const cfg = DB.config.puntos;
     const list = DB.jugadores.map(j => {
       const sim = Rules.simulate(history(j), cfg);
-      return { riotId: j.riotId, puesto: pos[j.id], tier: sim.tier, division: sim.division, pts: sim.pts };
+      return { riotId: j.riotId, nombre: displayName(j), puesto: pos[j.id], tier: sim.tier, division: sim.division, pts: sim.pts };
     });
     list.sort((a, b) => a.puesto - b.puesto);
     return send(res, 200, { jugadores: list });
@@ -910,7 +934,7 @@ async function handleApi(req, res, pathname) {
   if (parts[0] === "jugadores") {
     if (parts.length === 1 && method === "POST") {
       const input = await readPlayerInput(await readBody(req), null);
-      DB.jugadores.push({ id: crypto.randomUUID(), riotId: input.riotId, puuid: input.puuid, partidas: [], ignoradas: [], posAnterior: null });
+      DB.jugadores.push({ id: crypto.randomUUID(), riotId: input.riotId, nombre: input.nombre, puuid: input.puuid, partidas: [], ignoradas: [], posAnterior: null });
       serf.sync(); // le crea sus enlaces de SERF SHELLS
       save();
       return send(res, 201, { avisos: input.avisos, estado: adminView() });
@@ -927,6 +951,7 @@ async function handleApi(req, res, pathname) {
         if (quitadas) input.avisos.push("Se han quitado " + quitadas + " partidas de la cuenta anterior; la próxima búsqueda traerá las de la nueva.");
       }
       j.riotId = input.riotId;
+      j.nombre = input.nombre;
       j.puuid = input.puuid;
       save();
       return send(res, 200, { avisos: input.avisos, estado: adminView() });

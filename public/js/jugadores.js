@@ -120,9 +120,10 @@
 
   function loadDirectory() {
     getJSON("api/jugadores").then(function (d) {
-      $("playerList").innerHTML = d.jugadores.map(function (j) { return '<option value="' + esc(j.riotId) + '">' + j.puesto + ".º del torneo</option>"; }).join("");
+      $("playerList").innerHTML = d.jugadores.map(function (j) { return '<option value="' + esc(j.riotId) + '">' + esc(j.nombre) + " · " + j.puesto + ".º del torneo</option>"; }).join("");
       $("dirList").innerHTML = d.jugadores.length ? d.jugadores.map(function (j) {
-        var name = j.riotId.slice(0, j.riotId.lastIndexOf("#")), tag = j.riotId.slice(j.riotId.lastIndexOf("#"));
+        var gn = j.riotId.slice(0, j.riotId.lastIndexOf("#"));
+        var name = j.nombre || gn, tag = name === gn ? j.riotId.slice(j.riotId.lastIndexOf("#")) : j.riotId;
         var here = state.id && state.id.toLowerCase() === j.riotId.toLowerCase();
         return '<article class="card dir__pair' + (here ? " is-current" : "") + '" style="--tc:' + TIER_COLOR[j.tier] + '">' +
           '<a class="dir__top dir__link" href="' + profileUrl(j.riotId) + '"' + (here ? ' aria-current="page"' : "") + '><span class="dir__pos">' + j.puesto + "</span>" + emblem(j.tier, j.division) +
@@ -206,7 +207,9 @@
         '<div class="profile__icon">' + img(icon, "Icono de invocador", "", "Icono de invocador") +
           (c.nivel != null ? '<span class="profile__lvl">' + c.nivel + "</span>" : "") + "</div>" +
         "<div>" +
-          '<h2 class="profile__name">' + esc(c.nombre) + ' <span>#' + esc(c.tag) + "</span></h2>" +
+          (d.apodo && d.apodo !== c.nombre
+            ? '<h2 class="profile__name">' + esc(d.apodo) + '</h2><p class="profile__riot">' + esc(c.nombre) + " #" + esc(c.tag) + "</p>"
+            : '<h2 class="profile__name">' + esc(c.nombre) + ' <span>#' + esc(c.tag) + "</span></h2>") +
         "</div>" +
       "</div>" + tour;
 
@@ -245,7 +248,7 @@
 
   function playerLink(p) {
     var full = p.nombre + (p.tag ? "#" + p.tag : "");
-    var label = '<span class="mt__name">' + esc(p.nombre) + "</span>";
+    var label = '<span class="mt__name">' + esc(p.apodo || p.nombre) + "</span>";
     return p.inscrito && !p.yo ? '<a href="' + profileUrl(full) + '" title="' + esc(full) + '">' + label + "</a>" : '<span title="' + esc(full) + '">' + label + "</span>";
   }
 

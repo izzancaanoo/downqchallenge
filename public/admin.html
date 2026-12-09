@@ -101,11 +101,12 @@
     <form class="card pair-form" id="newPlayerForm" aria-labelledby="newPlayerTitle">
       <h2 id="newPlayerTitle">Añadir jugador</h2>
       <div class="pair-form__row">
+        <label class="field"><span>Nombre en el torneo</span><input name="nombre" maxlength="24" placeholder="Opcional" autocomplete="off"></label>
         <label class="field"><span>Riot ID</span><input name="riotId" required placeholder="Nombre#EUW" autocomplete="off" spellcheck="false"></label>
         <button class="btn btn--gold btn--sm" type="submit">Añadir jugador</button>
       </div>
       <p class="form-msg" role="alert"></p>
-      <p class="hint">El Riot ID es lo que sale en el cliente: nombre, almohadilla y tag (por ejemplo <code>Faker#KR1</code>).</p>
+      <p class="hint">El Riot ID es lo que sale en el cliente: nombre, almohadilla y tag (por ejemplo <code>Faker#KR1</code>). El nombre en el torneo es el que se verá en la clasificación, el buscador, las SERF SHELLS y OBS; si lo dejas vacío se usa el del Riot ID.</p>
     </form>
 
     <!-- Jugadores -->

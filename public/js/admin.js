@@ -185,12 +185,13 @@
       '<header class="pair__head">' +
         '<span class="pair__pos">' + p.puesto + "</span>" +
         "<div>" +
-          '<h3 class="pair__name">' + esc(p.riotId) + "</h3>" +
+          '<h3 class="pair__name">' + esc(p.nombre) + (p.apodo ? ' <small class="pair__riot">' + esc(p.riotId) + "</small>" : "") + "</h3>" +
           '<p class="pair__stats"><b>' + esc(p.rango) + "</b> · " + p.pts + " PRZPOINTS · " + p.v + "V / " + p.d + "D" +
           (p.enRiesgo ? ' <span class="risk">Riesgo de bajar</span>' : "") + "</p>" +
         "</div>" +
       "</header>" +
       '<form class="pair__form" data-act="save">' +
+        '<label class="field"><span>Nombre en el torneo</span><input name="nombre" maxlength="24" autocomplete="off" placeholder="' + esc(p.riotId.slice(0, p.riotId.lastIndexOf("#"))) + '" value="' + esc(p.apodo) + '"></label>' +
         '<label class="field"><span>Riot ID ' + linkBadge(p) + '</span><input name="riotId" required spellcheck="false" autocomplete="off" value="' + esc(p.riotId) + '"></label>' +
         '<div class="pair-form__actions">' +
           '<button class="btn btn--ghost btn--sm" type="submit">Guardar cambios</button>' +
@@ -219,7 +220,7 @@
   }
 
   function readPlayerForm(f) {
-    return { riotId: f.riotId.value };
+    return { riotId: f.riotId.value, nombre: f.nombre.value };
   }
 
   $("newPlayerForm").addEventListener("submit", function (e) {
@@ -228,7 +229,7 @@
     msg.textContent = "";
     busy(btn, true, "Comprobando cuenta…");
     api("POST", "api/admin/jugadores", readPlayerForm(f))
-      .then(function (r) { f.reset(); afterSave(r, "Jugador añadido"); f.riotId.focus(); })
+      .then(function (r) { f.reset(); afterSave(r, "Jugador añadido"); f.nombre.focus(); })
       .catch(function (err) { msg.textContent = err.message; })
       .finally(function () { busy(btn, false); });
   });
@@ -284,11 +285,11 @@
     var req;
 
     if (btn.dataset.act === "del-player") {
-      if (!confirm("¿Borrar a " + p.riotId + " con todas sus partidas, sus SERF SHELLS y sus enlaces? No se puede deshacer.")) return;
+      if (!confirm("¿Borrar a " + p.nombre + " (" + p.riotId + ") con todas sus partidas, sus SERF SHELLS y sus enlaces? No se puede deshacer.")) return;
       req = api("DELETE", base).then(function (r) { afterSave(r, "Jugador borrado"); });
     } else if (btn.dataset.act === "add-game") {
       var win = btn.dataset.win === "1";
-      req = api("POST", base + "/partidas", { win: win }).then(function (r) { afterSave(r, (win ? "Victoria" : "Derrota") + " añadida a " + p.riotId); });
+      req = api("POST", base + "/partidas", { win: win }).then(function (r) { afterSave(r, (win ? "Victoria" : "Derrota") + " añadida a " + p.nombre); });
     } else if (btn.dataset.act === "del-game") {
       if (!confirm("¿Quitar esta partida? Si venía de Riot no se volverá a contar.")) return;
       req = api("DELETE", base + "/partidas/" + encodeURIComponent(btn.dataset.game)).then(function (r) { afterSave(r, "Partida quitada"); });
