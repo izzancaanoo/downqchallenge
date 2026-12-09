@@ -112,24 +112,44 @@
   }
 
   var ended = false;
-  function end() {
+  var hideTimer = 0;
+  // Al acabar sola: destello, partículas y golpe final. Al saltarla (botón, Escape, espacio o Enter): se quita al momento
+  function end(skip) {
     if (ended) return;
     ended = true;
     timers.forEach(clearTimeout);
-    if (!reduce) burst();
-    if (music) music.impact();
-    intro.classList.add("is-leaving");
+    clearTimeout(hideTimer);
     document.body.classList.remove("intro-active");
     document.body.classList.add("revealed");
+    if (skip === true) {
+      if (music) music.stop(0.06);
+      cancelAnimationFrame(raf);
+      intro.classList.remove("is-leaving");
+      intro.hidden = true;
+    } else {
+      if (!reduce) burst();
+      if (music) music.impact();
+      intro.classList.add("is-leaving");
+      hideTimer = setTimeout(function () {
+        cancelAnimationFrame(raf);
+        intro.hidden = true;
+      }, 1300);
+    }
     // Para quien quiera hacer algo al acabar la intro (por ejemplo, js/descargar-app.js)
     document.dispatchEvent(new CustomEvent("ddq:intro-terminada"));
-    setTimeout(function () {
-      cancelAnimationFrame(raf);
-      intro.hidden = true;
-    }, 1300);
   }
+  function skip() { end(true); }
+
+  // La intro épica suena la primera vez; después, una versión suave y baja.
+  // Si se pide a mano («ver la intro otra vez»), vuelve a sonar la épica.
+  var visits = 0;
+  try { visits = Number(localStorage.getItem("ddq-visitas")) || 0; localStorage.setItem("ddq-visitas", String(visits + 1)); } catch (e) {}
+  var firstPlay = true;
 
   function play() {
+    clearTimeout(hideTimer);
+    var suave = firstPlay && visits > 0;
+    firstPlay = false;
     ended = false;
     timers.forEach(clearTimeout);
     timers = [];
@@ -151,16 +171,16 @@
     }
     if (music) {
       setBlocked(false);
-      music.start(function () { setBlocked(true); });
+      music.start(function () { setBlocked(true); }, suave);
     }
     timers.push(setTimeout(end, reduce ? 1400 : 4600));
     window.scrollTo(0, 0);
   }
 
   window.addEventListener("resize", function () { if (!ended && !reduce) resize(); });
-  document.getElementById("skipIntro").addEventListener("click", end);
-  window.addEventListener("keydown", function (e) { if (!ended && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) { e.preventDefault(); end(); } });
+  document.getElementById("skipIntro").addEventListener("click", skip);
+  window.addEventListener("keydown", function (e) { if (!ended && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) { e.preventDefault(); skip(); } });
 
-  window.DDQIntro = { play: play, end: end };
+  window.DDQIntro = { play: play, end: end, skip: skip };
   play();
 })();

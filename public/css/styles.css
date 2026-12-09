@@ -72,6 +72,7 @@ p { margin: 0; }
     radial-gradient(ellipse at 50% 55%, #16223b 0%, #0a0f1c 45%, #03050a 100%);
   transition: opacity 0.9s ease, visibility 0.9s;
 }
+.intro[hidden] { display: none; } /* al saltarla se quita de golpe */
 .intro__embers { position: absolute; inset: 0; width: 100%; height: 100%; }
 .intro__vignette {
   position: absolute; inset: 0;

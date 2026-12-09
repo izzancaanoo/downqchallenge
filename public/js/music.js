@@ -10,6 +10,10 @@
   var startedAt = 0;       // ctx.currentTime equivalente al t=0 de la intro
   var bedPlaying = false;
   var muted = false;
+  // Versión suave para quien ya ha visto la intro: campanas en vez de tambores, y mucho más baja
+  var soft = false;
+  var LEVEL = { epic: 0.9, soft: 0.3 };
+  function level() { return muted ? 0 : soft ? LEVEL.soft : LEVEL.epic; }
   try { muted = localStorage.getItem("ddq-muted") === "1"; } catch (e) {}
 
   // Re menor: Dm -> Bb -> C -> (golpe) D
@@ -21,7 +25,7 @@
     if (ctx) return;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.9;
+    master.gain.value = level();
     var comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 4;
     comp.attack.value = 0.004; comp.release.value = 0.25;
@@ -193,6 +197,44 @@
     else if (from < 4.5) whoosh(bed, now, at(4.55) - now, 0.25, true);
   }
 
+  // ---------- versión suave ----------
+  function bell(out, t, fq, vol, decay) { // campana: fundamental + parcial inarmónico que se apaga antes
+    [[1, 1], [2.76, 0.18], [5.4, 0.05]].forEach(function (p) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = fq * p[0];
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol * p[1], t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + decay / p[0] * 1.4);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + decay + 0.1);
+    });
+  }
+
+  function warmPad(out, t, dur, freqs, vol) { // acorde de senos y triángulos, sin aristas
+    freqs.forEach(function (fq, i) {
+      var o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = i % 2 ? "triangle" : "sine"; o.frequency.value = fq; o.detune.value = (i % 2 ? 4 : -4);
+      f.type = "lowpass"; f.frequency.value = 1400;
+      env(g, t, Math.min(1.2, dur * 0.4), vol / freqs.length, dur, 1.2);
+      o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 1.4);
+    });
+  }
+
+  function scheduleSoft(base, from) {
+    var now = ctx.currentTime;
+    if (from < 4.4) warmPad(bed, Math.max(now, base + from), 4.6 - from, [N.D3, N.A3, N.D4, N.F4 * 1.0595], 0.16);
+    // una nota de campana con cada paso de la animación: Re mayor subiendo
+    [[0.35, N.A4], [1.05, N.D5], [1.6, N.F4 * 2 * 1.0595], [2.25, N.A4 * 2], [2.8, N.D5 * 2]].forEach(function (n, i) {
+      if (n[0] >= from) bell(bed, base + n[0], n[1], 0.1 - i * 0.01, 2.2);
+    });
+  }
+
+  function softImpact() {
+    var t = ctx.currentTime + 0.01;
+    var out = ctx.createGain(); out.gain.value = 1; out.connect(bus);
+    [N.D4, N.A4, N.D5, N.F4 * 2 * 1.0595].forEach(function (fq, i) { bell(out, t + i * 0.035, fq, 0.09, 3); });
+    warmPad(out, t, 1.2, [N.D2 * 2, N.A3, N.D4], 0.12);
+  }
+
   // ---------- golpe final (con el destello) ----------
   function impact() {
     var t = ctx.currentTime + 0.01;
@@ -229,7 +271,7 @@
     bed = ctx.createGain(); bed.gain.value = 1; bed.connect(bus);
     var from = Math.max(0, elapsed || 0);
     startedAt = ctx.currentTime + 0.05 - from;
-    scheduleBed(startedAt, from);
+    if (soft) scheduleSoft(startedAt, from); else scheduleBed(startedAt, from);
     bedPlaying = true;
   }
 
@@ -239,9 +281,12 @@
   var listeners = [];
 
   window.DDQMusic = {
-    // intro.js la llama al empezar la intro
-    start: function (onBlocked) {
+    // intro.js la llama al empezar la intro. suave: versión baja y tranquila para quien ya ha entrado antes
+    start: function (onBlocked, suave) {
+      soft = Boolean(suave);
       init();
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setValueAtTime(level(), ctx.currentTime);
       introT0 = performance.now();
       if (ctx.state === "running") { startBed(0); return; }
       pending = true;
@@ -262,10 +307,10 @@
     impact: function () {
       if (!ctx) return;
       pending = false;
-      var go = function () { stopBed(0.1); impact(); };
+      var go = function () { stopBed(soft ? 0.4 : 0.1); if (soft) softImpact(); else impact(); };
       if (ctx.state === "running") go(); else ctx.resume().then(go);
     },
-    stop: function () { pending = false; if (ctx) stopBed(0.3); },
+    stop: function (fade) { pending = false; if (ctx) stopBed(fade || 0.3); },
     isMuted: function () { return muted; },
     setMuted: function (m) {
       muted = !!m;
@@ -274,7 +319,7 @@
         var t = ctx.currentTime;
         master.gain.cancelScheduledValues(t);
         master.gain.setValueAtTime(master.gain.value, t);
-        master.gain.linearRampToValueAtTime(muted ? 0 : 0.9, t + 0.15);
+        master.gain.linearRampToValueAtTime(level(), t + 0.15);
       }
     },
     isRunning: function () { return !!ctx && ctx.state === "running"; }
