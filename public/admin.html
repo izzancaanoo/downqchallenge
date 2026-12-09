@@ -86,6 +86,19 @@
       <p class="hint">Las claves de desarrollo caducan 24 h después de generarlas en <a href="https://developer.riotgames.com" target="_blank" rel="noopener">developer.riotgames.com</a>. El contador empieza al pegarla aquí, así que pégala justo después de pulsar «Regenerate API Key». Se guarda en el servidor y se usa al momento, sin reiniciar.</p>
     </form>
 
+    <!-- Twitch -->
+    <form class="card apikey" id="twitchForm" aria-labelledby="twitchTitle">
+      <h2 id="twitchTitle">Directos de Twitch</h2>
+      <p class="status__line" id="twitchStatus"></p>
+      <div class="apikey__row">
+        <label class="field"><span>Client ID</span><input name="clientId" autocomplete="off" spellcheck="false" required></label>
+        <label class="field"><span>Client Secret</span><input type="password" name="clientSecret" autocomplete="off" spellcheck="false" required></label>
+        <button class="btn btn--gold btn--sm" type="submit">Guardar y probar</button>
+      </div>
+      <p class="form-msg" role="alert"></p>
+      <p class="hint">Sirve para saber quién está en directo y enseñarlo en la clasificación. Crea una aplicación gratis en <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener">dev.twitch.tv/console/apps</a> (como URL de redirección pon <code>http://localhost</code> y como tipo de cliente, «Confidencial»), y copia aquí su Client ID y un Client Secret nuevo. No caducan. Después, pon el canal de cada jugador en su tarjeta.</p>
+    </form>
+
     <!-- Fechas -->
     <form class="card dates" id="datesForm" aria-labelledby="datesTitle">
       <h2 id="datesTitle">Fechas del reto</h2>
@@ -103,10 +116,11 @@
       <div class="pair-form__row">
         <label class="field"><span>Nombre en el torneo</span><input name="nombre" maxlength="24" placeholder="Opcional" autocomplete="off"></label>
         <label class="field"><span>Riot ID</span><input name="riotId" required placeholder="Nombre#EUW" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>Canal de Twitch</span><input name="twitch" placeholder="Opcional" autocomplete="off" spellcheck="false"></label>
         <button class="btn btn--gold btn--sm" type="submit">Añadir jugador</button>
       </div>
       <p class="form-msg" role="alert"></p>
-      <p class="hint">El Riot ID es lo que sale en el cliente: nombre, almohadilla y tag (por ejemplo <code>Faker#KR1</code>). El nombre en el torneo es el que se verá en la clasificación, el buscador, las SERF SHELLS y OBS; si lo dejas vacío se usa el del Riot ID.</p>
+      <p class="hint">El Riot ID es lo que sale en el cliente: nombre, almohadilla y tag (por ejemplo <code>Faker#KR1</code>). El nombre en el torneo es el que se verá en la clasificación, el buscador, las SERF SHELLS y OBS; si lo dejas vacío se usa el del Riot ID. En Twitch vale el nombre del canal o su enlace; cuando esté en directo saldrá un aviso en la clasificación que lleva a su stream.</p>
     </form>
 
     <!-- Jugadores -->

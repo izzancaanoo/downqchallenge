@@ -32,6 +32,10 @@ Con el servidor apagado, la portada enseña los datos de ejemplo de `public/js/d
 - Pegar una clave nueva de Riot: se prueba, se guarda en `.env` y se usa al momento sin reiniciar. Con claves de desarrollo
   muestra una cuenta atrás de 24 h desde que la pegas (en naranja cuando quedan menos de 2 h).
 - Añadir, editar y borrar jugadores con su Riot ID (`Nombre#TAG`). Si se cambia por otra cuenta, se quitan sus partidas de Riot.
+- A cada jugador se le puede poner un nombre propio (sale en toda la web en vez del de su Riot ID) y su canal de Twitch.
+- Directos de Twitch: pega el Client ID y el Client Secret de una app de [dev.twitch.tv](https://dev.twitch.tv/console/apps)
+  (o ponlos en `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET`). Cada minuto se mira quién está emitiendo y en la clasificación
+  le sale «En directo», que lleva a su canal.
 - Cambiar las fechas del reto.
 - «Buscar partidas ahora» para no esperar a la búsqueda automática.
 - Ver las partidas de cada jugador, quitar una detectada por error (no vuelve a contarse) o añadir victorias/derrotas a mano.

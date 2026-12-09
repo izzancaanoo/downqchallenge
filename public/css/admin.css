@@ -95,6 +95,10 @@ body.admin { min-height: 100vh; }
   color: var(--gold); border: 1px solid rgba(226, 182, 92, 0.4);
 }
 .link-badge.ok { color: var(--win); border-color: rgba(58, 209, 158, 0.4); }
+.link-badge.live { color: #fff; background: #e5303f; border-color: #e5303f; text-decoration: none; margin-left: 6px; }
+.link-badge.live:hover { background: #ff4757; }
+#twitchForm .apikey__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+#newPlayerForm .pair-form__row { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; justify-content: stretch; }
 
 /* Tarjetas de jugador */
 .pairs { display: grid; gap: 16px; }
@@ -188,7 +192,7 @@ body.admin { min-height: 100vh; }
 @media (max-width: 820px) {
   .apikey__row { grid-template-columns: minmax(0, 1fr); }
   .apikey__timer { width: 100%; }
-  .pair-form__row { grid-template-columns: minmax(0, 1fr); }
+  .pair-form__row, #newPlayerForm .pair-form__row, #twitchForm .apikey__row { grid-template-columns: minmax(0, 1fr); }
   .dates__row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) {

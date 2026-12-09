@@ -18,6 +18,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const Rules = require("./public/js/rules.js");
 const createSerf = require("./serf.js");
+const createTwitch = require("./twitch.js");
 
 const ROOT = __dirname;
 const WEB = path.join(ROOT, "public");
@@ -162,6 +163,16 @@ const serf = createSerf({
   audioDir: path.join(DATA_DIR, "audios")
 });
 
+// Directos de Twitch de los inscritos (se consulta cada minuto)
+const twitch = createTwitch({ dataDir: DATA_DIR, getLogins: () => DB.jugadores.map(j => j.twitch) });
+
+// Lo que se enseña del directo de un jugador: null si no tiene canal
+function streamView(j) {
+  if (!j.twitch) return null;
+  const l = twitch.live(j.twitch);
+  return { canal: j.twitch, directo: Boolean(l), espectadores: l ? l.espectadores : 0, titulo: l ? l.titulo : "" };
+}
+
 function history(j) {
   return j.partidas.slice().sort((a, b) => a.fecha - b.fecha).map(m => (m.win ? "V" : "D")).join("");
 }
@@ -200,6 +211,7 @@ function publicView() {
       const r = splitRiotId(j.riotId);
       return {
         nombre: displayName(j), tag: "#" + r.tagLine, riotId: j.riotId,
+        twitch: streamView(j),
         partidas: history(j),
         cambio: j.posAnterior ? j.posAnterior - pos[j.id] : 0
       };
@@ -213,6 +225,7 @@ function adminView() {
     sinVolumen: SIN_VOLUMEN,
     riotConfigurado: Boolean(RIOT_KEY),
     clave: keyInfo(),
+    twitch: twitch.adminView(),
     riotClave: keyState,
     region: RIOT_REGION,
     cadaMinutos: SYNC_MINUTES,
@@ -228,6 +241,7 @@ function adminView() {
         nombre: displayName(j),
         apodo: j.nombre || "",
         riotId: j.riotId,
+        twitch: streamView(j),
         vinculado: Boolean(j.puuid),
         rango: t.division ? t.tier + " " + t.division : t.tier,
         tier: t.tier,
@@ -787,6 +801,8 @@ async function readPlayerInput(body, existing) {
   const key = (nombre || splitRiotId(riotId).gameName).toLowerCase();
   const twin = DB.jugadores.find(j => j !== existing && displayName(j).toLowerCase() === key);
   if (twin) throw badRequest("Ya hay un jugador que sale como «" + displayName(twin) + "» (" + twin.riotId + "). Ponle otro nombre.");
+  const canal = twitch.clean(body.twitch);
+  if (canal === null) throw badRequest("«" + body.twitch + "» no es un canal de Twitch válido. Pon el nombre del canal o su enlace (twitch.tv/nombre)");
 
   const avisos = [];
   const same = existing && existing.riotId.toLowerCase() === riotId.toLowerCase();
@@ -801,7 +817,7 @@ async function readPlayerInput(body, existing) {
   }
   if (epoch !== idsEpoch) puuid = null; // se vincula en la próxima búsqueda
   if (!RIOT_KEY) avisos.push("Sin clave de Riot: la cuenta se vinculará cuando configures RIOT_API_KEY.");
-  return { riotId, nombre, puuid: puuid || null, avisos };
+  return { riotId, nombre, twitch: canal, puuid: puuid || null, avisos };
 }
 
 function findPlayer(id) {
@@ -898,6 +914,12 @@ async function handleApi(req, res, pathname) {
     return send(res, 200, { estado: adminView() });
   }
 
+  if (parts[0] === "twitch" && method === "PUT") {
+    const body = await readBody(req);
+    await twitch.setCreds(body.clientId, body.clientSecret);
+    return send(res, 200, { estado: adminView() });
+  }
+
   if (parts[0] === "sync" && method === "POST") {
     try {
       const r = await sync();
@@ -934,9 +956,10 @@ async function handleApi(req, res, pathname) {
   if (parts[0] === "jugadores") {
     if (parts.length === 1 && method === "POST") {
       const input = await readPlayerInput(await readBody(req), null);
-      DB.jugadores.push({ id: crypto.randomUUID(), riotId: input.riotId, nombre: input.nombre, puuid: input.puuid, partidas: [], ignoradas: [], posAnterior: null });
+      DB.jugadores.push({ id: crypto.randomUUID(), riotId: input.riotId, nombre: input.nombre, twitch: input.twitch, puuid: input.puuid, partidas: [], ignoradas: [], posAnterior: null });
       serf.sync(); // le crea sus enlaces de SERF SHELLS
       save();
+      if (input.twitch) await twitch.refresh();
       return send(res, 201, { avisos: input.avisos, estado: adminView() });
     }
     const id = parts[1];
@@ -952,8 +975,11 @@ async function handleApi(req, res, pathname) {
       }
       j.riotId = input.riotId;
       j.nombre = input.nombre;
+      const canalNuevo = (j.twitch || "") !== input.twitch;
+      j.twitch = input.twitch;
       j.puuid = input.puuid;
       save();
+      if (canalNuevo && input.twitch) await twitch.refresh();
       return send(res, 200, { avisos: input.avisos, estado: adminView() });
     }
     if (parts.length === 2 && method === "DELETE") {
@@ -1028,6 +1054,7 @@ server.on("error", e => {
 process.on("SIGTERM", () => process.exit(0));
 
 server.listen(PORT, HOST, () => {
+  twitch.start();
   if (SIN_VOLUMEN) console.warn("AVISO: este servicio de Railway no tiene volumen. Los datos se BORRARÁN en la próxima actualización.");
   console.log("DownQChallenge en http://" + (HOST === "0.0.0.0" ? "localhost" : HOST) + ":" + PORT);
   console.log("Panel de admin:   http://" + (HOST === "0.0.0.0" ? "localhost" : HOST) + ":" + PORT + "/admin.html");

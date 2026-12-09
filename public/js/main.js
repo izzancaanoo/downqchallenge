@@ -62,22 +62,33 @@
   function subName(t) {
     return t.riotId && t.riotId.slice(0, t.riotId.lastIndexOf("#")) !== t.nombre ? t.riotId : t.tag || "";
   }
+  // Aviso de directo: lleva a su canal de Twitch
+  function liveTag(t) {
+    var tw = t.twitch;
+    if (!tw || !tw.directo) return "";
+    var who = esc(t.nombre) + " está en directo" + (tw.espectadores ? " con " + tw.espectadores.toLocaleString("es-ES") + " espectadores" : "");
+    return '<a class="live-tag" href="https://www.twitch.tv/' + encodeURIComponent(tw.canal) + '" target="_blank" rel="noopener" title="' + who + (tw.titulo ? ": " + esc(tw.titulo) : "") + '" aria-label="' + who + ' en Twitch">' +
+      '<span class="live-tag__dot" aria-hidden="true"></span>En directo</a>';
+  }
   var riskTag = '<span class="risk" title="Con 0 PRZPOINTS y ' + (CFG.derrotasParaBajar - 1) + ' derrotas seguidas: si pierde la siguiente, baja de división">Riesgo de bajar</span>';
 
   // Podio
   var crown = '<svg class="crown" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 20 L4 6 L11 12 L17 2 L23 12 L30 6 L32 20 Z" fill="currentColor"/></svg>';
   var places = ["1.º", "2.º", "3.º"];
+  function renderPodium() {
   document.getElementById("podium").innerHTML = teams.slice(0, 3).map(function (t, i) {
     return '<article class="podium__card p' + (i + 1) + '" style="--tc:' + TIER_COLOR[t.tier] + '">' +
       (i === 0 ? crown : "") +
       emblem(t, true) +
       '<p class="podium__place">' + places[i] + " puesto</p>" +
-      '<h3 class="podium__name">' + profileLink(t, esc(t.nombre)) + "</h3>" +
+      '<h3 class="podium__name">' + profileLink(t, esc(t.nombre)) + "</h3>" + liveTag(t) +
       '<p class="podium__members">' + esc(subName(t)) + "</p>" +
       '<p class="podium__rank">' + esc(rankLabel(t)) + " · " + fmtPts(t.pts) + " PRZPOINTS</p>" +
       '<p class="podium__lp">' + t.v + "V / " + t.d + "D · " + Math.round(winrate(t) * 100) + "% victorias</p>" +
       "</article>";
   }).join("");
+  }
+  renderPodium();
 
   // Tabla
   var body = document.getElementById("ladderBody");
@@ -95,7 +106,7 @@
       }).join("");
       return '<tr class="' + (t.pos === 1 ? "top1" : "") + '" style="--i:' + i + '">' +
         '<td class="c-pos"><div class="pos">' + t.pos + trend(t.cambio || 0) + "</div></td>" +
-        '<td class="c-player"><div class="player">' + playerBadge(t) + '<div><div class="player__name">' + profileLink(t, esc(t.nombre)) + '</div><div class="player__tag">' + esc(subName(t)) + "</div></div></div></td>" +
+        '<td class="c-player"><div class="player">' + playerBadge(t) + '<div><div class="player__name">' + profileLink(t, esc(t.nombre)) + liveTag(t) + '</div><div class="player__tag">' + esc(subName(t)) + "</div></div></div></td>" +
         '<td class="c-rank"><div class="rank">' + emblem(t) + '<span class="rank__name" style="color:' + TIER_COLOR[t.tier] + '">' + esc(rankLabel(t)) + "</span></div></td>" +
         '<td class="c-lp"><span class="lp">' + fmtPts(t.pts) + "</span>" + (t.enRiesgo ? riskTag : "") + "</td>" +
         '<td class="c-wl"><span class="wl"><b>' + t.v + "</b> / <i>" + t.d + "</i></span></td>" +
@@ -110,12 +121,28 @@
   render(teams);
 
   // Busca por nombre o por Riot ID completo (Nombre#TAG)
-  document.getElementById("searchInput").addEventListener("input", function (e) {
-    var q = e.target.value.trim().toLowerCase();
+  var searchInput = document.getElementById("searchInput");
+  function renderFiltered() {
+    var q = searchInput.value.trim().toLowerCase();
     render(teams.filter(function (t) {
       return !q || (t.nombre + (t.tag || "") + " " + (t.riotId || "")).toLowerCase().indexOf(q) !== -1;
     }));
-  });
+  }
+  searchInput.addEventListener("input", renderFiltered);
+
+  // Directos de Twitch: se miran cada minuto sin recargar la página
+  if (live) setInterval(function () {
+    if (document.hidden) return;
+    getJSON("api/torneo").then(function (d) {
+      var byId = {}, changed = false;
+      d.jugadores.forEach(function (p) { byId[p.riotId] = p.twitch || null; });
+      teams.forEach(function (t) {
+        var tw = byId.hasOwnProperty(t.riotId) ? byId[t.riotId] : t.twitch;
+        if (JSON.stringify(tw) !== JSON.stringify(t.twitch || null)) { t.twitch = tw; changed = true; }
+      });
+      if (changed) { renderPodium(); renderFiltered(); }
+    }).catch(function () {});
+  }, 60000);
 
   // Estadísticas
   var start = new Date(data.config.inicio), end = new Date(data.config.fin);

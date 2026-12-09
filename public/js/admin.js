@@ -99,6 +99,7 @@
           ? '<b class="ok">Clave de Riot válida</b>' + every
           : '<b>Comprobando la clave de Riot…</b>' + every;
     renderKey(s.clave);
+    renderTwitch(s.twitch);
     $("syncStatus").textContent = s.sincronizando ? "Buscando partidas ahora mismo…"
       : s.sincronizado ? "Última búsqueda: " + fmtDate.format(new Date(s.sincronizado)) : "Todavía no se ha buscado ninguna partida.";
     $("syncError").hidden = !s.ultimoError;
@@ -163,6 +164,35 @@
       .finally(function () { busy(btn, false); });
   });
 
+  /* ---------- Twitch ---------- */
+
+  function renderTwitch(t) {
+    var st = $("twitchStatus");
+    if (!t.configurado) st.innerHTML = '<b class="bad">Sin conectar.</b> Pega abajo el Client ID y el Client Secret de tu aplicación de Twitch.';
+    else if (t.estado === "rechazada") st.innerHTML = '<b class="bad">Twitch rechaza la aplicación ' + esc(t.clientId) + ".</b> Revisa el Client ID o genera un Client Secret nuevo.";
+    else if (t.estado === "error") st.innerHTML = '<b class="bad">No se pudo consultar Twitch.</b> ' + esc(t.ultimoError || "");
+    else st.innerHTML = '<b class="ok">Conectado</b> · ' + esc(t.clientId) + " · se mira cada minuto · " +
+      (t.enDirecto ? t.enDirecto + (t.enDirecto === 1 ? " jugador en directo" : " jugadores en directo") : "nadie en directo ahora");
+  }
+
+  $("twitchForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target, btn = f.querySelector("button[type=submit]"), msg = f.querySelector(".form-msg");
+    msg.textContent = "";
+    busy(btn, true, "Probando con Twitch…");
+    api("PUT", "api/admin/twitch", { clientId: f.clientId.value, clientSecret: f.clientSecret.value })
+      .then(function (r) { f.reset(); afterSave(r, "Twitch conectado"); })
+      .catch(function (err) { msg.textContent = err.message; })
+      .finally(function () { busy(btn, false); });
+  });
+
+  function twitchBadge(p) {
+    if (!p.twitch) return "";
+    return p.twitch.directo
+      ? ' <a class="link-badge live" href="https://www.twitch.tv/' + esc(p.twitch.canal) + '" target="_blank" rel="noopener" title="' + esc(p.twitch.titulo) + '">En directo · ' + p.twitch.espectadores + "</a>"
+      : ' <span class="link-badge">Offline</span>';
+  }
+
   function linkBadge(p) {
     return p.vinculado
       ? '<span class="link-badge ok" title="Cuenta encontrada en Riot">Vinculada</span>'
@@ -193,6 +223,7 @@
       '<form class="pair__form" data-act="save">' +
         '<label class="field"><span>Nombre en el torneo</span><input name="nombre" maxlength="24" autocomplete="off" placeholder="' + esc(p.riotId.slice(0, p.riotId.lastIndexOf("#"))) + '" value="' + esc(p.apodo) + '"></label>' +
         '<label class="field"><span>Riot ID ' + linkBadge(p) + '</span><input name="riotId" required spellcheck="false" autocomplete="off" value="' + esc(p.riotId) + '"></label>' +
+        '<label class="field"><span>Canal de Twitch' + twitchBadge(p) + '</span><input name="twitch" spellcheck="false" autocomplete="off" placeholder="Sin canal" value="' + esc(p.twitch ? p.twitch.canal : "") + '"></label>' +
         '<div class="pair-form__actions">' +
           '<button class="btn btn--ghost btn--sm" type="submit">Guardar cambios</button>' +
           '<button class="btn btn--danger btn--sm" type="button" data-act="del-player">Borrar jugador</button>' +
@@ -220,7 +251,7 @@
   }
 
   function readPlayerForm(f) {
-    return { riotId: f.riotId.value, nombre: f.nombre.value };
+    return { riotId: f.riotId.value, nombre: f.nombre.value, twitch: f.twitch.value };
   }
 
   $("newPlayerForm").addEventListener("submit", function (e) {
@@ -302,7 +333,7 @@
   // Mantiene el estado al día mientras el panel está abierto (la sincronización automática corre en el servidor)
   setInterval(function () {
     if ($("panel").hidden || document.hidden) return;
-    if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#players, #newPlayerForm")) return;
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#players, #newPlayerForm, #twitchForm")) return;
     api("GET", "api/admin/estado").then(render).catch(function (e) { if (e.status === 401) show("login"); });
   }, 60000);
 
