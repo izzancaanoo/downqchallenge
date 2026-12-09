@@ -153,6 +153,7 @@
     </a>
     <nav class="nav__links" aria-label="Secciones">
       <a href="#ranking">Ranking</a>
+      <a href="#cliente">Cliente</a>
       <a class="nav__players" href="jugadores.html">Jugadores</a>
       <a class="nav__shells" href="serf-shells.html">Serf Shells</a>
       <a class="nav__admin" href="admin.html">Admin</a>
@@ -298,6 +299,35 @@
       </div>
     </div>
   </section>
+
+  <section class="section client" id="cliente" aria-labelledby="clientTitle">
+    <div class="wrap">
+      <div class="client__card">
+        <div class="client__art" aria-hidden="true">
+          <svg viewBox="0 0 320 352"><use href="#ddq-crest"/></svg>
+        </div>
+        <div class="client__body">
+          <p class="eyebrow">Para Windows · gratis</p>
+          <h2 id="clientTitle">DownQ Client</h2>
+          <p class="client__lead">Nuestro cliente de League of Legends, hecho para el DownQChallenge. Se conecta al cliente oficial y lo sustituye con una interfaz propia: juegas igual, pero con el torneo dentro.</p>
+          <ul class="client__features">
+            <li><b>El torneo a mano</b><span>La clasificación y las SERF SHELLS, sin salir del cliente.</span></li>
+            <li><b>Builds populares</b><span>Runas, hechizos y objetos de OP.GG, importados al fijar campeón.</span></li>
+            <li><b>Pick desde el móvil</b><span>Elige o banea tu campeón a distancia con un PIN.</span></li>
+            <li><b>Se actualiza solo</b><span>Cuando sale una versión nueva, se instala sin que hagas nada.</span></li>
+          </ul>
+          <div class="client__actions">
+            <a class="btn btn--gold client__download" id="clientDownload" href="https://github.com/izzancaanoo/DOWNQCLIENT/releases/latest">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Descargar para Windows
+            </a>
+            <span class="client__meta" id="clientMeta"></span>
+          </div>
+          <p class="client__note">Necesitas tener abierto el cliente oficial de LoL. Windows puede avisar de que el programa no está firmado: pulsa «Más información» y luego «Ejecutar de todas formas». <a href="https://github.com/izzancaanoo/DOWNQCLIENT/releases" target="_blank" rel="noopener">Todas las versiones</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="footer">
@@ -313,5 +343,6 @@
 <script src="js/intro.js"></script>
 <script src="js/main.js"></script>
 <script src="js/descargar-app.js"></script>
+<script src="js/cliente.js"></script>
 </body>
 </html>

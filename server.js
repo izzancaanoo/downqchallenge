@@ -820,6 +820,41 @@ async function readPlayerInput(body, existing) {
   return { riotId, nombre, twitch: canal, puuid: puuid || null, avisos };
 }
 
+/* ------------------------------------------------------------ DownQ Client */
+
+// El instalador de Windows se publica en las releases de GitHub de su proyecto. Se mira cuál es la última
+// (cada 10 min como mucho) para que el botón de descarga lleve siempre a la versión nueva.
+const CLIENT_REPO = "izzancaanoo/DOWNQCLIENT";
+const CLIENT_RELEASES = "https://github.com/" + CLIENT_REPO + "/releases/latest";
+let clientCache = { at: 0, data: null, pending: null };
+
+function latestClient() {
+  if (clientCache.data && Date.now() - clientCache.at < 10 * 60e3) return Promise.resolve(clientCache.data);
+  if (!clientCache.pending) {
+    clientCache.pending = (async () => {
+      const r = await fetch("https://api.github.com/repos/" + CLIENT_REPO + "/releases/latest", {
+        headers: { Accept: "application/vnd.github+json", "User-Agent": "downqchallenge-web" },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!r.ok) throw new Error("GitHub respondió " + r.status);
+      const rel = await r.json();
+      const exe = (rel.assets || []).find(a => /setup\.exe$/i.test(a.name));
+      if (!exe) throw new Error("La última versión no tiene instalador");
+      clientCache = { at: Date.now(), pending: null, data: {
+        version: String(rel.tag_name || "").replace(/^v/, ""), fecha: rel.published_at,
+        tamano: exe.size, archivo: exe.name, url: exe.browser_download_url
+      } };
+      return clientCache.data;
+    })().catch(e => {
+      clientCache.pending = null;
+      console.error("DownQ Client: " + e.message);
+      if (clientCache.data) return clientCache.data; // mejor una versión de hace un rato que nada
+      throw e;
+    });
+  }
+  return clientCache.pending;
+}
+
 function findPlayer(id) {
   const j = DB.jugadores.find(x => x.id === id);
   if (!j) throw Object.assign(new Error("Ese jugador ya no existe"), { status: 404 });
@@ -831,6 +866,17 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === "/api/torneo" && method === "GET") return send(res, 200, publicView());
   if (pathname.startsWith("/api/serf/")) return serf.handlePublic(req, res, pathname);
+
+  if (pathname === "/api/cliente" && method === "GET") {
+    try { return send(res, 200, await latestClient()); }
+    catch { return send(res, 502, { error: "No se pudo consultar la última versión", releases: CLIENT_RELEASES }); }
+  }
+  // Lleva directo al instalador de la última versión (o, si GitHub falla, a la página de descargas)
+  if (pathname === "/api/cliente/descargar" && method === "GET") {
+    const url = await latestClient().then(c => c.url, () => CLIENT_RELEASES);
+    res.writeHead(302, { Location: url, "Cache-Control": "no-store" });
+    return res.end();
+  }
 
   if (pathname === "/api/jugadores" && method === "GET") {
     const pos = positions();
