@@ -2,6 +2,8 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var KEY = new URLSearchParams(location.hash.slice(1)).get("k") || "";
+  // obs.html#demo: vista previa de la página «Widgets OBS». No se conecta: repite lanzamientos inventados
+  var DEMO = location.hash === "#demo";
   // El mismo enlace puede estar en varios OBS: este identificador distingue uno de otro, para que cada uno
   // confirme lo que ha enseñado. Si no se puede guardar va vacío y el servidor usa uno común
   var OBS = (function () {
@@ -74,6 +76,12 @@
     $("pendingTitle").textContent = list.length === 1 ? "Castigo activo" : "Castigos activos";
     $("pendingList").replaceChildren.apply($("pendingList"), list.map(function (p) {
       var li = document.createElement("li"), top = li.appendChild(document.createElement("div"));
+      if (p.imagen) {
+        var img = top.appendChild(document.createElement("img"));
+        img.src = p.imagen;
+        img.alt = "";
+        img.onerror = function () { img.remove(); };
+      }
       top.append(el("b", p.nombre));
       if (p.detalle) li.append(el("p", p.detalle));
       if (known && !known[p.id]) li.className = "is-new";
@@ -129,26 +137,38 @@
     Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
     return el;
   }
+  // Opciones: textos, u objetos { nombre, imagen } (campeones y roles: la imagen va junto al borde)
   function drawWheel(options) {
     var wheel = $("wheel"), n = options.length, seg = 360 / n, R = 200;
+    var withImg = options.some(function (o) { return o && o.imagen; }), S = 44;
     var at = function (deg) {
       var a = (deg - 90) * Math.PI / 180;
       return (R * Math.cos(a)).toFixed(2) + " " + (R * Math.sin(a)).toFixed(2);
     };
     wheel.replaceChildren();
     var g = wheel.appendChild(svg("g", {}));
-    options.forEach(function (name, i) {
+    options.forEach(function (o, i) {
+      var name = typeof o === "string" ? o : o.nombre;
       // Que el último color no coincida con el primero, que queda al lado
       var color = COLORS[i === n - 1 && i % 3 === 0 ? 1 : i % 3];
       g.appendChild(svg("path", {
         d: "M0 0 L" + at(i * seg) + " A" + R + " " + R + " 0 " + (seg > 180 ? 1 : 0) + " 1 " + at((i + 1) * seg) + " Z",
         fill: color, stroke: "#e2b65c", "stroke-width": 2
       }));
-      var text = g.appendChild(svg("text", {
-        x: R - 12, y: 0, fill: "#f4f1ea", transform: "rotate(" + ((i + 0.5) * seg - 90) + ")"
-      }));
+      var rot = "rotate(" + ((i + 0.5) * seg - 90) + ")", textEnd = R - 12;
+      if (withImg) {
+        // La imagen, de pie respecto al sector y pegada al borde; el nombre, entre ella y el centro
+        var cx = R - 12 - S / 2, box = g.appendChild(svg("g", { transform: rot + " translate(" + cx + " 0) rotate(90)" }));
+        box.appendChild(svg("rect", { class: "slot", x: -S / 2, y: -S / 2, width: S, height: S, rx: 6 }));
+        if (o.imagen) {
+          var im = box.appendChild(svg("image", { x: -S / 2 + 2, y: -S / 2 + 2, width: S - 4, height: S - 4, preserveAspectRatio: "xMidYMid slice" }));
+          im.setAttribute("href", o.imagen);
+        }
+        textEnd = R - 12 - S - 8;
+      }
+      var text = g.appendChild(svg("text", { x: textEnd, y: 0, fill: "#f4f1ea", transform: rot }));
       text.textContent = name;
-      var max = R - 12 - 54; // hueco entre el borde y la concha del centro
+      var max = textEnd - 54; // hueco entre el borde (o la imagen) y la concha del centro
       if (text.getComputedTextLength() > max) {
         text.setAttribute("textLength", max);
         text.setAttribute("lengthAdjust", "spacingAndGlyphs");
@@ -158,6 +178,7 @@
     return g;
   }
 
+  // «ev»: { opciones, indice, giro }, del lanzamiento o de su segunda ruleta
   function spin(g, ev, run) {
     var seg = 360 / ev.opciones.length, ms = 7000;
     // La flecha está arriba; «giro» (0–1, del servidor) decide en qué punto del sector se para
@@ -233,7 +254,7 @@
   }
 
   function reset() {
-    ["stage", "hit", "roulette", "result", "voice"].forEach(function (id) { $(id).hidden = true; });
+    ["stage", "hit", "roulette", "result", "pick", "voice"].forEach(function (id) { $(id).hidden = true; });
     $("stage").className = "stage";
     $("shell").className = "shell";
     $("flash").className = "flash";
@@ -259,7 +280,8 @@
     await visible(run);
     if (ac && ac.state !== "running") ac.resume().catch(function () {});
     reset();
-    $("hitKicker").textContent = ev.prueba ? "Esto es una prueba" : "¡Impacto!";
+    $("hitKicker").textContent = DEMO ? "Vista previa" : ev.prueba ? "Esto es una prueba" : ev.rebote ? "¡Reverse!" : "¡Impacto!";
+    $("toVerb").textContent = ev.rebote ? "se la ha devuelto a" : "se la ha lanzado a";
     $("from").textContent = ev.de;
     $("to").textContent = ev.a;
     $("prizeWho").textContent = "Castigo para " + ev.a;
@@ -289,10 +311,69 @@
     $("roulette").hidden = true;
     $("result").hidden = false;
     sound.win();
-    await wait(9000, run);
+    var s = ev.sorteo;
+    if (ev.reverse) {
+      // Como la carta del UNO: no hay castigo y la concha vuelve a quien la lanzó
+      $("prizeWho").textContent = ev.a + " se libra";
+      $("prizeNext").textContent = "La SERF SHELL vuelve a " + ev.de;
+      await wait(5000, run);
+      $("result").hidden = true;
+      $("shell").className = "shell is-returning";
+      sound.fly();
+      await wait(1600, run);
+    } else {
+      $("prizeNext").textContent = s ? (s.tipo === "rol" ? "Ahora, el rol…" : "Ahora, el campeón…") : "En la siguiente partida";
+      await wait(s ? 4500 : 9000, run);
+    }
+
+    // Campeón Random / Rol Random: segunda ruleta con lo que hay que jugar
+    if (s) {
+      var won = s.opciones[s.indice];
+      // Que las imágenes estén cargadas antes de girar (sin esperar más de 3 s)
+      await Promise.race([Promise.all(s.opciones.map(function (o) {
+        return new Promise(function (resolve) { var i = new Image(); i.onload = i.onerror = resolve; i.src = o.imagen; });
+      })), wait(3000, run)]);
+      $("result").hidden = true;
+      $("roulette").hidden = false;
+      var wheel2 = drawWheel(s.opciones);
+      await wait(700, run);
+      await Promise.race([spin(wheel2, s, run), run.abort]);
+      await wait(1300, run);
+
+      $("roulette").hidden = true;
+      $("pickWho").textContent = (s.tipo === "rol" ? "Rol para " : "Campeón para ") + ev.a;
+      $("pickName").textContent = won.nombre;
+      $("pickImg").className = "pick__img" + (s.tipo === "rol" ? " is-role" : "");
+      $("pickImg").hidden = !won.imagen;
+      if (won.imagen) $("pickImg").src = won.imagen;
+      $("pick").hidden = false;
+      sound.win();
+      await wait(9000, run);
+    }
     $("stage").classList.add("is-out");
     await wait(650, run);
   }
 
-  connect();
+  /* ---------- Vista previa ---------- */
+
+  function demo() {
+    var ROL = "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-";
+    var castigos = ["Karaoke", "Rol Random", "Skin básica", "Comentarista", "De usted", "Acento obligatorio"];
+    var roles = [["Top", "top"], ["Jungla", "jungle"], ["Mid", "middle"], ["ADC", "bottom"], ["Support", "utility"]]
+      .map(function (r) { return { nombre: r[0], imagen: ROL + r[1] + ".png" }; });
+    var n = 0;
+    function launch() {
+      var rol = n % 2 === 1, i = rol ? 1 : [0, 2, 3][Math.floor(n / 2) % 3];
+      enqueue({
+        id: "demo-" + n++, prueba: true, de: "Tu rival", a: "Tú", opciones: castigos, indice: i, giro: Math.random(), audio: false,
+        castigo: { nombre: castigos[i], detalle: rol ? "Jugar el rol que te toque en la ruleta en la siguiente partida." : "Lo que diga la ruleta, en tu siguiente partida." },
+        sorteo: rol ? { tipo: "rol", opciones: roles, indice: Math.floor(Math.random() * 5), giro: Math.random() } : null
+      });
+    }
+    renderPending([{ id: "d1", nombre: "Campeón Random: Annie", detalle: "Jugar el campeón que te toque en la siguiente partida.", imagen: null }]);
+    launch();
+    setInterval(function () { if (!current && !queue.length) launch(); }, 4000);
+  }
+
+  if (DEMO) demo(); else connect();
 })();

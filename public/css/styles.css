@@ -287,6 +287,7 @@ body::before {
   color: var(--gold);
 }
 .nav__links a.nav__admin:hover { border-color: var(--gold); }
+.nav__links a[hidden] { display: none; }
 .status-pill {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 6px 12px;

@@ -24,6 +24,14 @@ html, body { height: 100%; overflow: hidden; background: transparent; color: var
 
 .shell { width: 30vmin; opacity: 0; filter: drop-shadow(0 0 3vmin rgba(95, 212, 230, .9)); z-index: 3; }
 .shell.is-flying { animation: fly 1.5s cubic-bezier(.5, 0, .85, .5) forwards; }
+/* Reverse: la concha sale por donde vino */
+.shell.is-returning { animation: fly-back 1.5s cubic-bezier(.15, .5, .5, 1) forwards; }
+@keyframes fly-back {
+  0% { opacity: 0; transform: translate(0, 0) scale(2.6) rotate(0); }
+  6% { opacity: 1; transform: translate(0, 0) scale(1.5) rotate(0); }
+  45% { transform: translate(12vw, -32vh) scale(.75) rotate(-720deg); }
+  100% { opacity: 1; transform: translate(-75vw, -35vh) scale(.3) rotate(-1440deg); }
+}
 @keyframes fly {
   0% { opacity: 1; transform: translate(-75vw, -35vh) scale(.3) rotate(0); }
   55% { transform: translate(12vw, -32vh) scale(.75) rotate(720deg); }
@@ -65,6 +73,12 @@ html, body { height: 100%; overflow: hidden; background: transparent; color: var
   background: linear-gradient(var(--gold-hi), var(--gold)); clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
+.wheel image { pointer-events: none; }
+.wheel .slot { fill: var(--ink); stroke: #e2b65c; stroke-width: 1.5; }
+
+.pick__img { width: 30vmin; height: 30vmin; object-fit: cover; border-radius: 2.4vmin; border: .5vmin solid var(--gold); background: var(--ink); box-shadow: 0 0 6vmin rgba(226, 182, 92, .45); }
+.pick__img.is-role { padding: 3vmin; object-fit: contain; }
+
 .pending {
   position: fixed; left: 2vmin; top: 2vmin; width: max-content; max-width: 52vmin;
   display: flex; align-items: flex-start; gap: 1.6vmin; padding: 1.6vmin 2.2vmin 1.6vmin 1.6vmin;
@@ -75,6 +89,7 @@ html, body { height: 100%; overflow: hidden; background: transparent; color: var
 .pending h2 { font: 700 1.9vmin/1.2 var(--ui); color: var(--arc); }
 .pending ul { list-style: none; padding: 0; margin-top: .6vmin; display: grid; gap: 1.2vmin; }
 .pending li { overflow-wrap: anywhere; border-radius: .8vmin; }
+.pending li img { width: 4.2vmin; height: 4.2vmin; border-radius: .8vmin; object-fit: cover; border: .2vmin solid var(--gold); background: var(--ink); }
 .pending li div { display: flex; flex-wrap: wrap; align-items: center; gap: .3vmin 1.2vmin; }
 .pending b { font: 700 2.8vmin/1.2 var(--ui); color: var(--gold-hi); }
 .pending em { padding: .3vmin 1vmin; border-radius: .8vmin; background: var(--arc); color: var(--ink); font: 700 1.6vmin/1.2 var(--ui); }

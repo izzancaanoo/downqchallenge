@@ -20,7 +20,7 @@
       <p class="kicker" id="hitKicker">¡Impacto!</p>
       <h1>SERF SHELL</h1>
       <p class="who"><b id="from"></b></p>
-      <p class="to">se la ha lanzado a <b id="to"></b></p>
+      <p class="to"><span id="toVerb">se la ha lanzado a</span> <b id="to"></b></p>
       <div class="voice" id="voice" hidden><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span>Mensaje de voz</span></div>
     </section>
 
@@ -34,6 +34,14 @@
       <p class="kicker" id="prizeWho">Castigo</p>
       <h2 id="prize"></h2>
       <p class="detail" id="prizeDetail"></p>
+      <p class="next" id="prizeNext">En la siguiente partida</p>
+    </section>
+
+    <!-- Campeón Random / Rol Random: lo que ha tocado en la segunda ruleta -->
+    <section class="card pick" id="pick" hidden>
+      <p class="kicker" id="pickWho"></p>
+      <img class="pick__img" id="pickImg" alt="">
+      <h2 id="pickName"></h2>
       <p class="next">En la siguiente partida</p>
     </section>
   </main>

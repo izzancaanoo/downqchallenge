@@ -34,7 +34,7 @@
   function fmtPts(n) { return n.toLocaleString("es-ES"); }
 
   // Orden: rango y PRZPOINTS; empate -> % victorias; luego menos partidas
-  var teams = data.jugadores.map(function (p) { return Object.assign({}, p, R.simulate(p.partidas, CFG)); });
+  var teams = data.jugadores.map(function (p) { return Object.assign({}, p, R.simulate(p.historial || p.partidas, CFG)); });
   teams.sort(R.compare(CFG));
   teams.forEach(function (t, i) { t.pos = i + 1; });
 

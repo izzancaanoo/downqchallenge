@@ -24,6 +24,7 @@
       <a href="index.html#ranking">Ranking</a>
       <a class="nav__players" href="jugadores.html">Jugadores</a>
       <a class="nav__shells is-current" href="serf-shells.html" aria-current="page">Serf Shells</a>
+      <a class="nav__widgets" href="widgets.html" hidden>Widgets OBS</a>
       <a class="nav__admin" href="admin.html">Admin</a>
     </nav>
   </div>
@@ -92,20 +93,10 @@
 
     <section class="serf__card obsbox" aria-labelledby="obsTitle">
       <h2 id="obsTitle">Tu OBS</h2>
-      <p>Añade tu enlace de OBS para que los lanzamientos te salgan en el directo.</p>
+      <p>Pon tus widgets en OBS para que los lanzamientos te salgan en el directo. En <b>Widgets OBS</b> tienes su vista previa y tus enlaces: los castigos de las SERF SHELLS, tu rango y el ranking.</p>
       <p class="obsbox__state" id="obsState"></p>
-      <div class="obsbox__actions">
-        <button class="btn btn--gold btn--sm" type="button" id="obsCopy">Copiar enlace de OBS</button>
-        <button class="btn btn--ghost btn--sm" type="button" id="obsTest">Probar</button>
-      </div>
-      <ol>
-        <li>En OBS, añade una fuente <b>Navegador</b> y pega el enlace en <b>URL</b>.</li>
-        <li>Pon <b>1920</b> de ancho y <b>1080</b> de alto.</li>
-        <li>Activa <b>Controlar audio a través de OBS</b> para que se oiga en el directo. Para oírlo tú también, elige <b>Monitorización y salida</b> en las propiedades avanzadas de audio.</li>
-        <li>Deja desactivadas las opciones de apagar la fuente cuando no sea visible y de actualizar el navegador al activarse la escena.</li>
-        <li>Colócala encima de todo. Si usas más escenas, añade <b>esta misma fuente</b> con «Añadir existente», para que el audio no suene dos veces.</li>
-      </ol>
-      <p class="serf__hint">Los dos enlaces son solo tuyos: no se los pases a nadie ni los enseñes en directo.</p>
+      <a class="btn btn--gold btn--sm obsbox__go" href="widgets.html">Ir a Widgets OBS</a>
+      <p class="serf__hint">Tus enlaces son solo tuyos: no se los pases a nadie ni los enseñes en directo.</p>
       <button class="serf__link" type="button" id="leave">Salir en este navegador</button>
     </section>
   </div>
@@ -131,5 +122,6 @@
 <script src="js/serf-comun.js"></script>
 <script src="js/voz.js"></script>
 <script src="js/serf-shells.js"></script>
+<script src="js/nav.js"></script>
 </body>
 </html>

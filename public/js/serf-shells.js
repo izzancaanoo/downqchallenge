@@ -75,9 +75,13 @@
     round++;
     $("access").hidden = false;
     $("player").hidden = true;
+    var nav = document.querySelector(".nav__widgets");
+    if (nav) nav.hidden = true;
   }
 
   function render() {
+    var nav = document.querySelector(".nav__widgets");
+    if (nav) nav.hidden = !me; // la pestaña «Widgets OBS» solo tiene sentido con el enlace personal
     $("access").hidden = Boolean(me);
     $("player").hidden = !me;
     if (me) renderMe();
@@ -103,7 +107,6 @@
     $("meShellsLabel").textContent = me.shells === 1 ? "SERF SHELL" : "SERF SHELLS";
     $("obsState").textContent = !me.obsConectados ? "Sin conectar" : me.obsConectados === 1 ? "1 OBS conectado" : me.obsConectados + " OBS conectados";
     $("obsState").classList.toggle("is-on", me.obsConectados > 0);
-    $("obsTest").disabled = !me.obsConectados;
 
     $("actives").hidden = !me.activos.length;
     Serf.setHTML($("activeList"), me.activos.map(function (a) {
@@ -329,18 +332,6 @@
     });
   });
 
-  function flash(btn, text) {
-    var old = btn.dataset.label || (btn.dataset.label = btn.textContent);
-    btn.textContent = text;
-    clearTimeout(btn._t);
-    btn._t = setTimeout(function () { btn.textContent = old; }, 2500);
-  }
-  $("obsCopy").addEventListener("click", function () {
-    Serf.copy(Serf.link("obs.html", me.claveObs)).then(function () { flash($("obsCopy"), "Copiado"); }, function (e) { note(e.message); });
-  });
-  $("obsTest").addEventListener("click", function () {
-    api("POST", "api/serf/probar", {}).then(function () { flash($("obsTest"), "Enviada"); }, function (e) { note(e.message); });
-  });
   $("leave").addEventListener("click", function () {
     stopRecording();
     logout();

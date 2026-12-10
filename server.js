@@ -173,9 +173,14 @@ function streamView(j) {
   return { canal: j.twitch, directo: Boolean(l), espectadores: l ? l.espectadores : 0, titulo: l ? l.titulo : "" };
 }
 
+// Una letra por partida (ver js/rules.js): V/D, o G/P si se jugó con el castigo AEGIS
+const letter = m => (m.aegis ? (m.win ? "G" : "P") : (m.win ? "V" : "D"));
 function history(j) {
-  return j.partidas.slice().sort((a, b) => a.fecha - b.fecha).map(m => (m.win ? "V" : "D")).join("");
+  return j.partidas.slice().sort((a, b) => a.fecha - b.fecha).map(letter).join("");
 }
+// Para las apps que aún no conocen G y P: los mismos PRZPOINTS con solo V y D
+// (una victoria doble cuenta como dos victorias y una derrota protegida no aparece)
+const legacyHistory = hist => hist.replace(/G/g, "VV").replace(/P/g, "");
 
 function ranked() {
   const cfg = DB.config.puntos;
@@ -212,7 +217,8 @@ function publicView() {
       return {
         nombre: displayName(j), tag: "#" + r.tagLine, riotId: j.riotId,
         twitch: streamView(j),
-        partidas: history(j),
+        partidas: legacyHistory(history(j)),
+        historial: history(j),
         cambio: j.posAnterior ? j.posAnterior - pos[j.id] : 0
       };
     })
@@ -483,14 +489,28 @@ async function doSync() {
     if (!j || j.riotId !== riotId) continue; // le han cambiado el Riot ID mientras tanto: eran partidas de otra cuenta
     if (!j.puuid) j.puuid = found.puuid;
     const have = new Set(j.partidas.map(m => m.id).concat(j.ignoradas));
-    for (const m of found.nuevas) if (!have.has(m.id)) { j.partidas.push(m); nuevas++; }
+    const added = found.nuevas.filter(m => !have.has(m.id));
+    for (const m of added) { j.partidas.push(m); nuevas++; }
     for (const mid of found.ignoradas) if (!have.has(mid)) j.ignoradas.push(mid);
+    useAegis(j, added);
   }
   if (nuevas) DB.jugadores.forEach(j => { j.posAnterior = before[j.id]; });
   DB.sincronizado = new Date().toISOString();
   DB.ultimoError = errors.length ? errors.join(" · ") : null;
   save();
   return { nuevas, errores: errors };
+}
+
+// Castigo AEGIS: la primera partida empezada después de que le tocara se marca (da el doble o no quita)
+// y el castigo se desactiva solo
+function useAegis(j, added) {
+  const games = added.filter(m => m.origen === "riot").sort((a, b) => a.empezada - b.empezada);
+  for (const a of serf.aegisOf(j.id)) { // del más antiguo al más nuevo: cada uno gasta una partida
+    const m = games.find(x => !x.aegis && x.empezada >= a.fecha);
+    if (!m) break;
+    m.aegis = true;
+    serf.finish(a.id);
+  }
 }
 
 /* ---------------------------------------------------- perfiles públicos */
@@ -509,7 +529,7 @@ function registeredNames() {
 function tournamentInfo(j) {
   const cfg = DB.config.puntos;
   const sorted = j.partidas.slice().sort((a, b) => a.fecha - b.fecha);
-  const hist = sorted.map(m => (m.win ? "V" : "D")).join("");
+  const hist = sorted.map(letter).join("");
   const sim = Rules.simulate(hist, cfg);
   const deltas = {};
   Rules.timeline(hist, cfg).forEach((t, i) => { deltas[sorted[i].id] = t; });
@@ -563,7 +583,7 @@ function summarizeMatch(m, puuid, deltas, inscritos) {
       kills: tm.objectives.champion.kills, torres: tm.objectives.tower.kills,
       dragones: tm.objectives.dragon.kills, barones: tm.objectives.baron.kills
     })),
-    torneo: t ? { delta: t.delta, sube: t.sube, baja: t.baja, tier: t.tier, division: t.division, pts: t.pts } : null
+    torneo: t ? { delta: t.delta, sube: t.sube, baja: t.baja, tier: t.tier, division: t.division, pts: t.pts, aegis: t.aegis } : null
   };
 }
 
@@ -724,7 +744,8 @@ const TYPES = {
   ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".json": "application/json", ".txt": "text/plain; charset=utf-8"
 };
 const PUBLIC_DIRS = ["css", "js", "img", "app"]; // app/: la app de iPhone (PWA), del proyecto downqchallenge-pwa
-const PUBLIC_FILES = ["index.html", "admin.html", "jugadores.html", "serf-shells.html", "obs.html", "privacidad.html"];
+const PUBLIC_FILES = ["index.html", "admin.html", "jugadores.html", "serf-shells.html", "obs.html", "privacidad.html",
+  "widgets.html", "obs-ranking.html", "obs-rango.html"];
 
 function send(res, status, body, headers) {
   res.writeHead(status, Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, headers));

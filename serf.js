@@ -8,6 +8,11 @@
  * - Los avisos llegan por SSE. Un jugador puede poner el enlace en varios OBS: cada uno manda un identificador
  *   propio y confirma por separado que lo ha enseñado entero. Si uno estaba cerrado, le sale al abrirlo.
  * - Los castigos activos se guardan aparte (DB.serf.activos), cada uno de un jugador. Los crea la ruleta o el admin.
+ * - Castigos especiales, según su nombre (ver tipoDe):
+ *     «Campeón Random» / «Rol Random» -> después sale una segunda ruleta con el campeón o el rol que hay que jugar
+ *     «AEGIS» -> su siguiente partida da el doble de PRZPOINTS si gana y no quita si pierde; se gasta solo (server.js)
+ *     «Reverse» -> como la carta del UNO: a quien le llega no le toca nada y la concha vuelve a quien la lanzó,
+ *                  que gira su propia ruleta (sin Reverse) sin gastar conchas
  */
 "use strict";
 const crypto = require("node:crypto");
@@ -51,6 +56,66 @@ const CASTIGOS_DUO = [
   ["Sombrero puesto", "Jugad toda la partida con algo ridículo en la cabeza."],
   ["De usted", "Trataos de usted y con muchísima educación toda la partida."]
 ];
+
+// Qué tiene de especial un castigo, por su nombre (sin tildes ni mayúsculas): "campeon", "rol", "aegis", "reverse" o ""
+function tipoDe(nombre) {
+  const n = String(nombre || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const azar = /random|aleatori|al azar/.test(n);
+  if (/\baegis\b/.test(n)) return "aegis";
+  if (/\brevers[eo]\b/.test(n)) return "reverse";
+  if (/campeon/.test(n) && azar) return "campeon";
+  if (/\brol\b/.test(n) && azar) return "rol";
+  return "";
+}
+
+const POSICIONES = "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-";
+const ROLES = [["Top", "top"], ["Jungla", "jungle"], ["Mid", "middle"], ["ADC", "bottom"], ["Support", "utility"]]
+  .map(([nombre, icono]) => ({ nombre, imagen: POSICIONES + icono + ".png" }));
+const RULETA_CAMPEONES = 12;
+const REVERSE_MS = 20e3; // la concha devuelta llega a quien la lanzó cuando a su rival ya le ha salido el Reverse // la ruleta enseña unos cuantos; el elegido sale de todos
+
+// Lista de campeones de Data Dragon (nombre en español e imagen). Se renueva cada 12 h
+const DDRAGON = "https://ddragon.leagueoflegends.com";
+let campeones = { lista: null, hasta: 0, pidiendo: null };
+async function pedirCampeones() {
+  const get = async url => {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error("Data Dragon: HTTP " + r.status);
+    return r.json();
+  };
+  const version = (await get(DDRAGON + "/api/versions.json"))[0];
+  const data = (await get(DDRAGON + "/cdn/" + version + "/data/es_ES/champion.json")).data;
+  return Object.values(data).map(c => ({ nombre: c.name, imagen: DDRAGON + "/cdn/" + version + "/img/champion/" + c.image.full }));
+}
+async function listaCampeones() {
+  if (campeones.lista && campeones.hasta > Date.now()) return campeones.lista;
+  if (!campeones.pidiendo) {
+    campeones.pidiendo = pedirCampeones().then(lista => {
+      campeones = { lista, hasta: Date.now() + 12 * 3600e3, pidiendo: null };
+      return lista;
+    }, e => {
+      campeones.pidiendo = null;
+      if (campeones.lista) return campeones.lista; // mejor la de antes que ninguna
+      throw e;
+    });
+  }
+  return campeones.pidiendo;
+}
+
+// Segunda ruleta: opciones, cuál sale y en qué punto del sector se para
+function sortear(tipo, lista) {
+  let opciones;
+  if (tipo === "rol") opciones = ROLES;
+  else {
+    const copia = lista.slice();
+    opciones = [];
+    while (opciones.length < RULETA_CAMPEONES && copia.length) opciones.push(copia.splice(crypto.randomInt(copia.length), 1)[0]);
+  }
+  return { tipo, opciones, indice: crypto.randomInt(opciones.length), giro: crypto.randomInt(1000) / 1000 };
+}
+const resultadoDe = sorteo => (sorteo ? sorteo.opciones[sorteo.indice] : null);
+// «Campeón Random: Yasuo»
+const conResultado = (nombre, r) => (r ? nombre + ": " + r.nombre : nombre);
 
 module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badRequest, audioDir }) {
   const fail = (status, msg) => Object.assign(new Error(msg), { status });
@@ -146,15 +211,36 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   const seen = (l, obs) => Boolean(l.vistos.todos || l.vistos[obs]);
 
   const activeOf = l => DB.serf.activos.find(a => a.lanzamiento === l.id);
-  const activeView = a => ({ id: a.id, nombre: a.nombre, detalle: a.detalle });
+  const activeView = a => ({
+    id: a.id, nombre: conResultado(a.nombre, a.resultado), detalle: a.detalle,
+    imagen: a.resultado ? a.resultado.imagen : null, aegis: tipoDe(a.nombre) === "aegis"
+  });
+
+  // Sorteo de la segunda ruleta si el castigo lo necesita; null si no. Antes de gastar nada:
+  // si no hay lista de campeones, falla aquí
+  async function prepararSorteo() {
+    try { return await listaCampeones(); } catch { return null; }
+  }
+  function sorteoPara(castigo, lista) {
+    const tipo = tipoDe(castigo.nombre);
+    if (tipo !== "campeon" && tipo !== "rol") return null;
+    if (tipo === "campeon" && !lista) throw fail(503, "No se ha podido cargar la lista de campeones. Prueba otra vez en un momento.");
+    return sortear(tipo, lista);
+  }
 
   function obsEvent(l) {
     return {
       id: l.id, de: l.de.nombre, a: l.a.nombre,
       opciones: l.opciones, indice: l.indice, giro: l.giro,
-      castigo: l.castigo, audio: Boolean(l.audio)
+      castigo: l.castigo, audio: Boolean(l.audio), sorteo: l.sorteo || null,
+      reverse: Boolean(l.rebote), rebote: Boolean(l.vueltaDe)
     };
   }
+  // En las listas, la concha devuelta se distingue: «Dos (Reverse)»
+  const fromName = l => l.de.nombre + (l.vueltaDe ? " (Reverse)" : "");
+  // Lo que todavía tiene que salir en un OBS: sus castigos activos sin ver y los Reverse que no ha visto nadie
+  const pendingFor = (l, obs) => !seen(l, obs) && !(l.desde > Date.now()) &&
+    (activeOf(l) || (l.rebote && !Object.keys(l.vistos).length));
 
   // Castigos activos del jugador que se pueden enseñar. Los de la ruleta, solo cuando ya ha salido:
   // en ese OBS o, si no se indica ninguno, en cualquiera
@@ -217,9 +303,9 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       castigos: s.castigos.map(c => ({ nombre: c.nombre, detalle: c.detalle })),
       jugadores: DB.jugadores.map(j => ({ id: j.id, nombre: shortName(j), tag: j.nombre ? j.riotId : j.riotId.slice(j.riotId.lastIndexOf("#")) })),
       lanzamientos: s.lanzamientos.slice(-15).reverse().map(l => ({
-        id: l.id, fecha: l.fecha, de: l.de.nombre, a: l.a.nombre, activo: Boolean(activeOf(l)),
+        id: l.id, fecha: l.fecha, de: fromName(l), a: l.a.nombre, activo: Boolean(activeOf(l)),
         // Sin destripes: el castigo no es público hasta que ha salido en algún OBS
-        castigo: !activeOf(l) || Object.keys(l.vistos).length ? l.castigo.nombre : null
+        castigo: !activeOf(l) || Object.keys(l.vistos).length ? conResultado(l.castigo.nombre, resultadoDe(l.sorteo)) : null
       }))
     };
   }
@@ -242,9 +328,10 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
         castigos: s.activos.filter(a => a.jugador === j.id).map(a => ({ ...activeView(a), ruleta: Boolean(a.lanzamiento) }))
       })),
       lanzamientos: s.lanzamientos.slice(-50).reverse().map(l => ({
-        id: l.id, fecha: l.fecha, de: l.de.nombre, a: l.a.nombre,
-        castigo: l.castigo, audio: l.audio, activo: Boolean(activeOf(l)),
-        reactivable: Boolean(playerOf(l.a.id)), // no, si el jugador ya no está (o era un lanzamiento entre dúos)
+        id: l.id, fecha: l.fecha, de: fromName(l), a: l.a.nombre,
+        castigo: { nombre: conResultado(l.castigo.nombre, resultadoDe(l.sorteo)), detalle: l.castigo.detalle },
+        audio: l.audio, activo: Boolean(activeOf(l)),
+        reactivable: Boolean(playerOf(l.a.id)) && !l.rebote, // un Reverse no se reactiva; no, si el jugador ya no está (o era un lanzamiento entre dúos)
         vistos: Object.keys(l.vistos).length
       }))
     };
@@ -257,6 +344,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   async function launch(req, res) {
     requirePlayer(req); // antes de aceptar un cuerpo grande
     const body = await readBody(req, BODY_MAX);
+    const lista = await prepararSorteo();
     const jugador = requirePlayer(req);
     const s = DB.serf;
 
@@ -274,13 +362,16 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     const wav = body.audio ? parseAudio(body.audio) : null;
 
     const indice = crypto.randomInt(s.castigos.length);
+    const reverse = tipoDe(s.castigos[indice].nombre) === "reverse";
+    const sorteo = reverse ? null : sorteoPara(s.castigos[indice], lista);
+    const vuelta = reverse ? bounce(jugador, target, lista) : null;
     const l = {
       id: crypto.randomUUID(), intento: body.intento, fecha: Date.now(),
       de: { jugador: jugador.id, nombre: shortName(jugador) },
       a: { id: target.id, nombre: shortName(target) },
       opciones: s.castigos.map(c => c.nombre), indice, giro: crypto.randomInt(1000) / 1000,
       castigo: { nombre: s.castigos[indice].nombre, detalle: s.castigos[indice].detalle },
-      audio: Boolean(wav), vistos: {}
+      audio: Boolean(wav), vistos: {}, sorteo
     };
     if (wav) {
       fs.mkdirSync(audioDir, { recursive: true });
@@ -288,17 +379,53 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     }
     jugador.shells--;
     s.lanzamientos.push(l);
-    activate(target, l.castigo, l.id);
+    if (!reverse) activate(target, l.castigo, l.id, resultadoDe(sorteo));
+    if (vuelta) {
+      l.rebote = vuelta.id;
+      vuelta.vueltaDe = l.id;
+      s.lanzamientos.push(vuelta);
+      activate(jugador, vuelta.castigo, vuelta.id, resultadoDe(vuelta.sorteo));
+      setTimeout(() => {
+        if (activeOf(vuelta)) emit(jugador.id, "lanzamiento", obsEvent(vuelta));
+      }, REVERSE_MS).unref();
+    }
     save();
     emit(target.id, "lanzamiento", obsEvent(l));
     return send(res, 201, { id: l.id, yo: playerView(jugador) });
   }
 
-  function activate(jugador, castigo, lanzamiento) {
+  // Reverse: la concha vuelve a quien la lanzó con su propia ruleta, sin la opción Reverse (no rebota otra vez).
+  // Nadie gasta conchas ni se le devuelven al anularla. null si no queda ningún otro castigo
+  function bounce(autor, rival, lista) {
+    const opciones = DB.serf.castigos.filter(c => tipoDe(c.nombre) !== "reverse");
+    if (!opciones.length) return null;
+    const indice = crypto.randomInt(opciones.length);
+    return {
+      id: crypto.randomUUID(), intento: null, fecha: Date.now(), desde: Date.now() + REVERSE_MS,
+      de: { jugador: null, nombre: shortName(rival) },
+      a: { id: autor.id, nombre: shortName(autor) },
+      opciones: opciones.map(c => c.nombre), indice, giro: crypto.randomInt(1000) / 1000,
+      castigo: { nombre: opciones[indice].nombre, detalle: opciones[indice].detalle },
+      audio: false, vistos: {}, sorteo: sorteoPara(opciones[indice], lista)
+    };
+  }
+
+  function activate(jugador, castigo, lanzamiento, resultado) {
     DB.serf.activos.push({
       id: crypto.randomUUID(), fecha: Date.now(), jugador: jugador.id,
-      nombre: castigo.nombre, detalle: castigo.detalle, lanzamiento: lanzamiento || null
+      nombre: castigo.nombre, detalle: castigo.detalle, lanzamiento: lanzamiento || null,
+      resultado: resultado || null
     });
+  }
+
+  // AEGIS activos del jugador, del más antiguo al más nuevo (los usa server.js al encontrar partidas)
+  const aegisOf = jugadorId => DB.serf.activos
+    .filter(a => a.jugador === jugadorId && tipoDe(a.nombre) === "aegis")
+    .sort((a, b) => a.fecha - b.fecha);
+  // Castigo cumplido: deja de estar activo (quien llama guarda)
+  function finish(id) {
+    const a = DB.serf.activos.find(x => x.id === id);
+    if (a) deactivate(a);
   }
 
   // Deja de estar activo y, si su animación estaba saliendo o por salir en algún OBS, se corta
@@ -309,13 +436,16 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   }
 
   // Aviso de prueba: ni gasta conchas ni se guarda
-  function testObs(jugador) {
+  async function testObs(jugador) {
     if (!connected(jugador.id)) throw fail(409, "No hay ningún OBS conectado. Añade el enlace de OBS como «Navegador» en OBS y vuelve a probar.");
+    const lista = await prepararSorteo();
     const s = DB.serf, indice = crypto.randomInt(s.castigos.length);
     emit(jugador.id, "lanzamiento", {
       id: "prueba-" + crypto.randomUUID(), prueba: true, de: "El organizador", a: shortName(jugador),
       opciones: s.castigos.map(c => c.nombre), indice, giro: 0.5,
-      castigo: { nombre: s.castigos[indice].nombre, detalle: s.castigos[indice].detalle }, audio: false
+      castigo: { nombre: s.castigos[indice].nombre, detalle: s.castigos[indice].detalle }, audio: false,
+      sorteo: sorteoPara(s.castigos[indice], lista),
+      reverse: tipoDe(s.castigos[indice].nombre) === "reverse"
     });
   }
 
@@ -335,7 +465,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     res.write("retry: 3000\n\n");
     emitTo(client, "pendientes", activeFor(jugador.id, obs));
     DB.serf.lanzamientos
-      .filter(l => l.a.id === jugador.id && activeOf(l) && !seen(l, obs))
+      .filter(l => l.a.id === jugador.id && pendingFor(l, obs))
       .forEach(l => emitTo(client, "lanzamiento", obsEvent(l)));
   }
 
@@ -354,14 +484,14 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     if (route === "POST probar") {
       const jugador = requirePlayer(req);
       if (Date.now() - (lastTest.get(jugador.id) || 0) < 5000) throw fail(429, "Espera unos segundos antes de volver a probar.");
-      testObs(jugador);
+      await testObs(jugador);
       lastTest.set(jugador.id, Date.now());
       return send(res, 200, { ok: true });
     }
 
     if (route === "GET obs") {
       const jugador = requireObs(query.get("k"));
-      return send(res, 200, { nombre: shortName(jugador) });
+      return send(res, 200, { nombre: shortName(jugador), riotId: jugador.riotId }); // riotId: para el widget de rango
     }
     if (route === "GET obs/eventos") return openStream(req, res, query.get("k"), obsId(query.get("o")));
     if (route === "POST obs/visto") {
@@ -429,7 +559,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
         return done();
       }
       if (sub === "probar") {
-        testObs(jugador);
+        await testObs(jugador);
         return send(res, 200, adminView());
       }
     }
@@ -439,8 +569,10 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       const jugador = playerById(body.jugador);
       const nombre = String(body.nombre || "").trim().slice(0, 22), detalle = String(body.detalle || "").trim().slice(0, 140);
       if (!nombre) throw badRequest("El castigo necesita un nombre");
+      // Sin ruleta en OBS, pero el campeón o el rol se sortea igual
+      const sorteo = sorteoPara({ nombre }, tipoDe(nombre) === "campeon" ? await prepararSorteo() : null);
       if (s.activos.filter(a => a.jugador === jugador.id).length >= MAX_ACTIVOS) throw fail(409, "Ese jugador ya tiene " + MAX_ACTIVOS + " castigos activos. Quita alguno antes.");
-      activate(jugador, { nombre, detalle });
+      activate(jugador, { nombre, detalle }, null, resultadoDe(sorteo));
       sendActive(jugador.id);
       return done();
     }
@@ -457,21 +589,27 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       if (!sub && method === "PUT") {
         if (typeof body.activo !== "boolean") throw badRequest("Falta el estado");
         if (a && !body.activo) deactivate(a);
+        if (!a && body.activo && l.rebote) throw badRequest("Un Reverse no deja castigo que reactivar");
         if (!a && body.activo) {
           const jugador = playerById(l.a.id);
-          activate(jugador, l.castigo, l.id);
-          for (const c of clients(jugador.id)) if (!seen(l, c.obs)) emitTo(c, "lanzamiento", obsEvent(l));
+          activate(jugador, l.castigo, l.id, resultadoDe(l.sorteo));
+          for (const c of clients(jugador.id)) if (pendingFor(l, c.obs)) emitTo(c, "lanzamiento", obsEvent(l));
           sendActive(jugador.id);
         }
         return done();
       }
       if (!sub && method === "DELETE") {
-        deleteAudio(l);
-        s.lanzamientos = s.lanzamientos.filter(x => x !== l);
-        const autor = playerOf(l.de.jugador);
-        if (autor) autor.shells = Math.min(MAX_SHELLS, autor.shells + 1);
-        if (a) deactivate(a);
-        else emit(l.a.id, "cancelado", { id: l.id });
+        // Anular un Reverse anula también la concha devuelta
+        const vuelta = l.rebote && s.lanzamientos.find(x => x.id === l.rebote);
+        for (const x of vuelta ? [l, vuelta] : [l]) {
+          deleteAudio(x);
+          s.lanzamientos = s.lanzamientos.filter(y => y !== x);
+          const autor = x.de.jugador && playerOf(x.de.jugador);
+          if (autor) autor.shells = Math.min(MAX_SHELLS, autor.shells + 1);
+          const ax = activeOf(x);
+          if (ax) deactivate(ax);
+          else if (x.a.id) emit(x.a.id, "cancelado", { id: x.id });
+        }
         return done();
       }
       if (sub === "audio" && method === "DELETE") {
@@ -485,5 +623,5 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   }
 
   if (sync()) save();
-  return { sync, changeObsLink, handlePublic, handleAdmin };
+  return { sync, changeObsLink, handlePublic, handleAdmin, aegisOf, finish };
 };

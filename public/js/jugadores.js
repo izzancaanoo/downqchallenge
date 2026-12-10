@@ -113,7 +113,8 @@
     var cls = t.delta > 0 ? "up" : t.delta < 0 ? "down" : "flat";
     var txt = (t.delta > 0 ? "+" : "") + t.delta + " PRZPOINTS";
     var extra = t.sube ? " · Sube a " + rankLabel(t.tier, t.division) : t.baja ? " · Baja a " + rankLabel(t.tier, t.division) : "";
-    return '<span class="prz prz--' + cls + '" title="Partida del torneo">' + esc(txt + extra) + "</span>";
+    if (t.aegis) extra += " · AEGIS";
+    return '<span class="prz prz--' + cls + '" title="' + (t.aegis ? "Partida del torneo con AEGIS: la victoria da el doble y la derrota no quita" : "Partida del torneo") + '">' + esc(txt + extra) + "</span>";
   }
 
   /* ---------- Directorio ---------- */

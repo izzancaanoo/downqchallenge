@@ -24,53 +24,57 @@
     return out;
   }
 
+  // Historial: V victoria, D derrota. Con el castigo AEGIS: G victoria que da el doble, P derrota que no quita nada
+  // (ni PRZPOINTS ni cuenta para la racha que hace bajar)
+  function clean(hist) { return String(hist || "").toUpperCase().replace(/[^VDGP]/g, ""); }
+  function isWin(r) { return r === "V" || r === "G"; }
+
+  // Aplica una partida al estado { step, pts, streak }
+  function apply(st, r, cfg) {
+    if (isWin(r)) {
+      st.streak = 0;
+      st.pts += cfg.victoria * (r === "G" ? 2 : 1);
+      while (st.step < TOP && st.pts >= cfg.porDivision) { st.pts -= cfg.porDivision; st.step++; }
+    } else if (r === "D") {
+      st.streak++;
+      if (st.pts > 0) st.pts = Math.max(0, st.pts + cfg.derrota);
+      else if (st.streak >= cfg.derrotasParaBajar && st.step > 0) { st.step--; st.pts = cfg.alBajar; }
+    }
+  }
+
   // Reproduce el historial ("VVDVD...") partida a partida desde Hierro IV con 0 PRZPOINTS
   function simulate(hist, c) {
     var cfg = config(c);
-    var seq = String(hist || "").toUpperCase().replace(/[^VD]/g, "");
-    var step = 0, pts = 0, streak = 0, v = 0, d = 0, peak = 0;
+    var seq = clean(hist);
+    var st = { step: 0, pts: 0, streak: 0 }, v = 0, d = 0, peak = 0;
     for (var i = 0; i < seq.length; i++) {
-      if (seq[i] === "V") {
-        v++; streak = 0;
-        pts += cfg.victoria;
-        while (step < TOP && pts >= cfg.porDivision) { pts -= cfg.porDivision; step++; }
-      } else {
-        d++; streak++;
-        if (pts > 0) pts = Math.max(0, pts + cfg.derrota);
-        else if (streak >= cfg.derrotasParaBajar && step > 0) { step--; pts = cfg.alBajar; }
-      }
-      if (step > peak) peak = step;
+      if (isWin(seq[i])) v++; else d++;
+      apply(st, seq[i], cfg);
+      if (st.step > peak) peak = st.step;
     }
+    var step = st.step, pts = st.pts, streak = st.streak;
     return {
       step: step, tier: STEPS[step].tier, division: STEPS[step].division, pts: pts,
       v: v, d: d, streak: streak, peak: peak,
       // Con 0 puntos y a una derrota de completar la racha: la siguiente le baja
       enRiesgo: step > 0 && pts === 0 && streak === cfg.derrotasParaBajar - 1,
-      ultimas: seq.slice(-5)
+      ultimas: seq.slice(-5).replace(/G/g, "V").replace(/P/g, "D")
     };
   }
 
   // Lo que pasó en cada partida del historial: PRZPOINTS ganados/perdidos, subidas y bajadas
   function timeline(hist, c) {
     var cfg = config(c);
-    var seq = String(hist || "").toUpperCase().replace(/[^VD]/g, "");
-    var step = 0, pts = 0, streak = 0, out = [];
+    var seq = clean(hist);
+    var st = { step: 0, pts: 0, streak: 0 }, out = [];
     for (var i = 0; i < seq.length; i++) {
-      var before = step * cfg.porDivision + pts, prevStep = step;
-      if (seq[i] === "V") {
-        streak = 0;
-        pts += cfg.victoria;
-        while (step < TOP && pts >= cfg.porDivision) { pts -= cfg.porDivision; step++; }
-      } else {
-        streak++;
-        if (pts > 0) pts = Math.max(0, pts + cfg.derrota);
-        else if (streak >= cfg.derrotasParaBajar && step > 0) { step--; pts = cfg.alBajar; }
-      }
+      var before = st.step * cfg.porDivision + st.pts, prevStep = st.step;
+      apply(st, seq[i], cfg);
       out.push({
-        win: seq[i] === "V",
-        delta: (step * cfg.porDivision + pts) - before,
-        sube: step > prevStep, baja: step < prevStep,
-        tier: STEPS[step].tier, division: STEPS[step].division, pts: pts
+        win: isWin(seq[i]), aegis: seq[i] === "G" || seq[i] === "P",
+        delta: (st.step * cfg.porDivision + st.pts) - before,
+        sube: st.step > prevStep, baja: st.step < prevStep,
+        tier: STEPS[st.step].tier, division: STEPS[st.step].division, pts: st.pts
       });
     }
     return out;

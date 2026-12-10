@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Widgets OBS · DownQChallenge</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#070a12">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/serf.css">
+  <link rel="stylesheet" href="css/widgets.css">
+</head>
+<body class="serf">
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="index.html" aria-label="DownQChallenge, inicio">
+      <img class="brand__mark" src="img/mark.svg" alt="">
+      <span class="brand__name">DownQ<b>Challenge</b></span>
+    </a>
+    <nav class="nav__links" aria-label="Secciones">
+      <a href="index.html#ranking">Ranking</a>
+      <a class="nav__players" href="jugadores.html">Jugadores</a>
+      <a class="nav__shells" href="serf-shells.html">Serf Shells</a>
+      <a class="nav__widgets is-current" href="widgets.html" aria-current="page">Widgets OBS</a>
+      <a class="nav__admin" href="admin.html">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap serf__main">
+  <header class="widgets__hero">
+    <h1>Widgets OBS</h1>
+    <p id="heroText">Tus widgets para el directo: los castigos de las SERF SHELLS, tu rango y el ranking del torneo.</p>
+  </header>
+
+  <p class="serf__note" id="note" role="alert" hidden></p>
+
+  <section class="serf__card" id="noKey" hidden>
+    <h2>Primero, entra con tu enlace</h2>
+    <p>Los widgets son personales. Entra en SERF SHELLS con el enlace que te ha dado el organizador y vuelve aquí.</p>
+    <a class="btn btn--gold btn--sm widgets__go" href="serf-shells.html">Ir a SERF SHELLS</a>
+  </section>
+
+  <div class="widgets" id="widgets" hidden>
+    <section class="serf__card widget" aria-labelledby="wSerf">
+      <div class="widget__head">
+        <h2 id="wSerf">SERF SHELLS</h2>
+        <p class="obsbox__state" id="obsState"></p>
+      </div>
+      <p>Te salen en directo las conchas que te lanzan: el impacto, el mensaje de voz, la ruleta y tus castigos activos. Esto es una vista previa con lanzamientos inventados.</p>
+      <div class="widget__preview widget__preview--wide"><iframe id="pvSerf" title="Vista previa del widget de SERF SHELLS" loading="lazy"></iframe></div>
+      <div class="obsbox__actions">
+        <button class="btn btn--gold btn--sm" type="button" data-copy="obs.html">Copiar enlace</button>
+        <button class="btn btn--ghost btn--sm" type="button" id="obsTest">Probar en mi OBS</button>
+      </div>
+      <details class="widget__how">
+        <summary>Cómo ponerlo en OBS</summary>
+        <ol>
+          <li>En OBS, añade una fuente <b>Navegador</b> y pega el enlace en <b>URL</b>.</li>
+          <li>Pon <b>1920</b> de ancho y <b>1080</b> de alto.</li>
+          <li>Activa <b>Controlar audio a través de OBS</b> para que se oiga en el directo. Para oírlo tú también, elige <b>Monitorización y salida</b> en las propiedades avanzadas de audio.</li>
+          <li>Deja desactivadas las opciones de apagar la fuente cuando no sea visible y de actualizar el navegador al activarse la escena.</li>
+          <li>Colócala encima de todo. Si usas más escenas, añade <b>esta misma fuente</b> con «Añadir existente», para que el audio no suene dos veces.</li>
+        </ol>
+      </details>
+    </section>
+
+    <section class="serf__card widget" aria-labelledby="wRango">
+      <h2 id="wRango">Tu rango</h2>
+      <p>Tu perfil en el torneo: rango, PRZPOINTS, puesto, victorias y derrotas. Se actualiza solo cada minuto.</p>
+      <div class="widget__preview widget__preview--rango"><iframe id="pvRango" title="Vista previa del widget de rango" loading="lazy"></iframe></div>
+      <div class="obsbox__actions">
+        <button class="btn btn--gold btn--sm" type="button" data-copy="obs-rango.html">Copiar enlace</button>
+      </div>
+      <p class="serf__hint">En OBS: fuente <b>Navegador</b> de <b>640</b> de ancho y <b>160</b> de alto. Si la cambias de tamaño, mantén la proporción.</p>
+    </section>
+
+    <section class="serf__card widget" aria-labelledby="wRanking">
+      <h2 id="wRanking">Ranking</h2>
+      <p>La clasificación del torneo, con tu fila resaltada. Se actualiza sola cada minuto.</p>
+      <div class="widget__preview widget__preview--ranking"><iframe id="pvRanking" title="Vista previa del widget de ranking" loading="lazy"></iframe></div>
+      <div class="obsbox__actions">
+        <button class="btn btn--gold btn--sm" type="button" data-copy="obs-ranking.html">Copiar enlace</button>
+      </div>
+      <p class="serf__hint">En OBS: fuente <b>Navegador</b> de <b>440</b> de ancho y <b>560</b> de alto (caben 10 jugadores).</p>
+    </section>
+  </div>
+
+  <p class="serf__hint" id="private" hidden>Los enlaces son solo tuyos: no se los pases a nadie ni los enseñes en directo. Si alguno se filtra, pide al organizador que te lo cambie.</p>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <p><b>DownQChallenge</b> · Torneo de la comunidad. No está afiliado ni respaldado por Riot Games.</p>
+  </div>
+</footer>
+
+<script src="js/serf-comun.js"></script>
+<script src="js/widgets.js"></script>
+</body>
+</html>

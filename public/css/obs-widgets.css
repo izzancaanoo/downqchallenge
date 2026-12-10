@@ -1,0 +1,67 @@
+/* Widgets de rango y ranking para OBS. Fondo transparente; todo va en «em» y la letra depende del ancho
+   de la fuente, así que se ven igual a cualquier tamaño. */
+:root {
+  --ink: #070a12; --ink-2: #0c1220; --gold: #e2b65c; --gold-hi: #ffe2a3; --arc: #5fd4e6; --text: #f4f1ea; --muted: #a9b3c6;
+  --win: #3ad19e; --loss: #ff5d6c;
+  --display: "Cinzel", Georgia, serif; --ui: "Chakra Petch", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; color: var(--text); font-family: var(--ui); overflow: hidden; }
+body[data-widget="rango"] { font-size: calc(100vw / 30); }
+body[data-widget="ranking"] { font-size: calc(100vw / 22); }
+
+.panel {
+  border: .12em solid var(--gold); border-radius: .7em;
+  background: radial-gradient(120% 90% at 50% 0%, #1a2f4c, transparent 70%), rgba(7, 10, 18, .94);
+  box-shadow: 0 0 0 .25em rgba(7, 10, 18, .6);
+}
+.msg { padding: .8em 1em; font-weight: 600; color: var(--muted); text-align: center; }
+
+/* Emblema hexagonal con el rango abreviado, como en la web */
+.emblem {
+  --tc: var(--gold);
+  position: relative; flex: none; display: grid; place-items: center;
+  width: 2.2em; height: 2.2em;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 90%, #fff), color-mix(in srgb, var(--tc) 70%, #000));
+}
+.emblem::before { content: ""; position: absolute; inset: .14em; clip-path: inherit; background: linear-gradient(160deg, #141c2e, #070a12); }
+.emblem span { position: relative; font-weight: 700; color: var(--tc); }
+
+/* ---------- Rango: tarjeta del jugador ---------- */
+.card { display: flex; align-items: center; gap: .9em; padding: .8em 1.1em; }
+.card .emblem { width: 4.2em; height: 4.2em; }
+.card .emblem span { font-size: 1.5em; }
+.card__body { flex: 1; min-width: 0; display: grid; gap: .28em; }
+.card__top { display: flex; align-items: baseline; justify-content: space-between; gap: .6em; }
+.card__name { font: 900 1.45em/1.1 var(--display); color: var(--gold-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card__pos { flex: none; font-weight: 700; color: var(--arc); letter-spacing: .06em; }
+.card__rank { font-weight: 700; font-size: 1.1em; }
+.bar { height: .45em; border-radius: 1em; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--arc), var(--gold)); transition: width 1s ease; }
+.card__stats { display: flex; align-items: center; gap: .9em; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.card__stats b { color: var(--text); }
+.w { color: var(--win) !important; }
+.l { color: var(--loss) !important; }
+.dots { display: flex; gap: .22em; margin-left: auto; }
+.dots i { width: .55em; height: .55em; border-radius: 50%; }
+.dots .v { background: var(--win); }
+.dots .d { background: var(--loss); }
+
+/* ---------- Ranking: tabla ---------- */
+.board { padding: .6em .7em .7em; }
+.board h1 { display: flex; justify-content: space-between; align-items: baseline; gap: .5em; padding: 0 .2em .45em; font: 900 1em/1.1 var(--display); color: var(--gold-hi); border-bottom: .06em solid rgba(226, 182, 92, .35); }
+.board h1 small { font: 700 .55em/1 var(--ui); letter-spacing: .2em; color: var(--arc); text-transform: uppercase; }
+.board ol { list-style: none; display: grid; gap: .22em; margin-top: .45em; }
+.row { display: flex; align-items: center; gap: .5em; padding: .3em .4em; border-radius: .4em; background: rgba(255, 255, 255, .03); }
+.row.is-me { background: rgba(226, 182, 92, .16); box-shadow: inset 0 0 0 .06em var(--gold); }
+.row__pos { width: 1.3em; flex: none; text-align: center; font-weight: 700; color: var(--muted); }
+.row:nth-child(1) .row__pos { color: #ffd86b; }
+.row:nth-child(2) .row__pos { color: #c9d3e0; }
+.row:nth-child(3) .row__pos { color: #d08a55; }
+.row .emblem { width: 1.5em; height: 1.5em; }
+.row .emblem span { font-size: .55em; }
+.row__name { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row__pts { flex: none; font-weight: 700; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+.row__pts small { font-size: .6em; color: var(--muted); margin-left: .2em; }
+.row__wl { flex: none; width: 3.6em; text-align: right; font-size: .75em; font-weight: 600; font-variant-numeric: tabular-nums; }

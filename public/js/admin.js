@@ -201,9 +201,10 @@
 
   function playerCard(p) {
     var games = p.partidas.map(function (m) {
+      var aegis = m.aegis ? (m.win ? " · AEGIS (doble)" : " · AEGIS (no resta)") : "";
       var origin = m.origen === "riot"
-        ? '<span class="game__origin" title="' + esc(m.id) + '">Riot · ' + esc(m.id) + "</span>"
-        : '<span class="game__origin">Manual</span>';
+        ? '<span class="game__origin" title="' + esc(m.id + aegis) + '">Riot · ' + esc(m.id) + esc(aegis) + "</span>"
+        : '<span class="game__origin">Manual' + esc(aegis) + "</span>";
       return '<li class="game">' +
         '<span class="game__res ' + (m.win ? "w" : "l") + '">' + (m.win ? "V" : "D") + "</span>" +
         '<span class="game__date">' + esc(fmtDate.format(new Date(m.fecha))) + "</span>" + origin +

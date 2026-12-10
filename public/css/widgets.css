@@ -1,0 +1,28 @@
+/* Página «Widgets OBS»: reutiliza las tarjetas de serf.css. */
+.widgets__hero { padding-block: 12px 8px; }
+.widgets__hero h1 { font: 900 clamp(2.2rem, 6.4vw, 4.2rem)/1 var(--display); color: var(--gold-hi); }
+.widgets__hero p { margin-top: 14px; max-width: 60ch; }
+.widgets__go { justify-self: start; }
+
+.widgets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.widget:first-child { grid-column: 1 / -1; }
+.widget__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+
+/* Los widgets tienen fondo transparente: se enseñan sobre un fondo de directo inventado */
+.widget__preview {
+  position: relative; overflow: hidden; border-radius: 10px;
+  border: 1px solid var(--line);
+  background: repeating-conic-gradient(#151d2e 0 25%, #10172a 0 50%) 0 0 / 24px 24px;
+}
+/* Mismo esquema de color que los widgets: si no, el navegador pinta el iframe de blanco */
+.widget__preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; }
+.widget__preview--wide { aspect-ratio: 16 / 9; }
+.widget__preview--rango { aspect-ratio: 640 / 160; }
+.widget__preview--ranking { aspect-ratio: 440 / 560; max-width: 360px; width: 100%; justify-self: center; }
+
+.widget__how summary { cursor: pointer; font-weight: 600; color: var(--gold); }
+.widget__how ol { margin: 12px 0 0; padding-left: 1.3em; display: grid; gap: 8px; font-size: 0.92rem; }
+
+@media (max-width: 860px) {
+  .widgets { grid-template-columns: minmax(0, 1fr); }
+}
