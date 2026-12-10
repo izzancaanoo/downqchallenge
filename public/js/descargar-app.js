@@ -1,5 +1,5 @@
 /* Aviso «Llévate el DownQChallenge en el móvil»: sale en móviles y tablets al acabar la intro.
-   - Android: Google Play, todavía no disponible («Disponible próximamente»).
+   - Android: la app de Google Play.
    - iPhone/iPad: la app web de /app/, que se instala desde Safari con «Añadir a pantalla de inicio».
    Si se cierra, no vuelve a salir en 7 días (solo se guarda la fecha, nada personal). */
 (function () {
@@ -14,6 +14,7 @@
   if (!movil || instalada || typeof HTMLDialogElement !== "function") return;
 
   var CLAVE = "ddq-aviso-app";
+  var GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=com.perezikelandia.downq";
   var SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
   function cerradaHacePoco() {
     try { return Date.now() - Number(localStorage.getItem(CLAVE) || 0) < SIETE_DIAS; } catch (e) { return false; }
@@ -28,8 +29,8 @@
 
   function opcionAndroid() {
     return '<li class="app-aviso__opcion">' +
-      '<button type="button" class="btn app-aviso__proximamente" aria-disabled="true" aria-describedby="app-aviso-gp">' +
-      '<span>Google Play</span><span class="app-aviso__etiqueta" id="app-aviso-gp">Disponible próximamente</span></button>' +
+      '<a class="btn ' + (android ? "btn--gold" : "btn--ghost") + ' app-aviso__play" href="' + GOOGLE_PLAY + '" target="_blank" rel="noopener">' +
+      'Descargar en Google Play</a>' +
       '<p class="app-aviso__nota">Para Android.</p></li>';
   }
   function opcionIos() {
@@ -65,7 +66,7 @@
   // Tocar fuera de la caja (en el fondo oscuro) también cierra
   dialogo.addEventListener("click", function (e) { if (e.target === dialogo) cerrar(); });
   dialogo.querySelector(".app-aviso__cerrar").addEventListener("click", cerrar);
-  dialogo.querySelector(".app-aviso__proximamente").addEventListener("click", function (e) { e.preventDefault(); });
+  dialogo.querySelector(".app-aviso__play").addEventListener("click", recordarCierre);
   dialogo.querySelector(".app-aviso__instalar").addEventListener("click", recordarCierre);
 
   var mostrada = false;
