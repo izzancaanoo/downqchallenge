@@ -8,7 +8,8 @@
 })(typeof self !== "undefined" ? self : this, function () {
   var TIERS = ["Hierro", "Bronce", "Plata", "Oro", "Platino", "Esmeralda", "Diamante", "Maestro", "Gran Maestro", "Aspirante"];
   var APEX = TIERS.indexOf("Maestro");
-  var DEFAULTS = { victoria: 30, derrota: -10, porDivision: 100, derrotasParaBajar: 3, alBajar: 70 };
+  // premio: PRZPOINTS del premio de la BORRUT SHELL
+  var DEFAULTS = { victoria: 30, derrota: -10, porDivision: 100, derrotasParaBajar: 3, alBajar: 70, premio: 100 };
 
   // Escalera completa: Hierro IV ... Diamante I, Maestro, Gran Maestro, Aspirante
   var STEPS = [];
@@ -25,15 +26,17 @@
   }
 
   // Historial: V victoria, D derrota. Con el castigo AEGIS: G victoria que da el doble, P derrota que no quita nada
-  // (ni PRZPOINTS ni cuenta para la racha que hace bajar)
-  function clean(hist) { return String(hist || "").toUpperCase().replace(/[^VDGP]/g, ""); }
+  // (ni PRZPOINTS ni cuenta para la racha que hace bajar). B: el premio de la BORRUT SHELL, que suma cfg.premio
+  // y no es una partida
+  function clean(hist) { return String(hist || "").toUpperCase().replace(/[^VDGPB]/g, ""); }
   function isWin(r) { return r === "V" || r === "G"; }
+  function isGame(r) { return r !== "B"; }
 
   // Aplica una partida al estado { step, pts, streak }
   function apply(st, r, cfg) {
-    if (isWin(r)) {
-      st.streak = 0;
-      st.pts += cfg.victoria * (r === "G" ? 2 : 1);
+    if (isWin(r) || r === "B") {
+      if (r !== "B") st.streak = 0;
+      st.pts += r === "B" ? cfg.premio : cfg.victoria * (r === "G" ? 2 : 1);
       while (st.step < TOP && st.pts >= cfg.porDivision) { st.pts -= cfg.porDivision; st.step++; }
     } else if (r === "D") {
       st.streak++;
@@ -48,7 +51,7 @@
     var seq = clean(hist);
     var st = { step: 0, pts: 0, streak: 0 }, v = 0, d = 0, peak = 0;
     for (var i = 0; i < seq.length; i++) {
-      if (isWin(seq[i])) v++; else d++;
+      if (isWin(seq[i])) v++; else if (isGame(seq[i])) d++;
       apply(st, seq[i], cfg);
       if (st.step > peak) peak = st.step;
     }
@@ -58,7 +61,7 @@
       v: v, d: d, streak: streak, peak: peak,
       // Con 0 puntos y a una derrota de completar la racha: la siguiente le baja
       enRiesgo: step > 0 && pts === 0 && streak === cfg.derrotasParaBajar - 1,
-      ultimas: seq.slice(-5).replace(/G/g, "V").replace(/P/g, "D")
+      ultimas: seq.replace(/B/g, "").slice(-5).replace(/G/g, "V").replace(/P/g, "D")
     };
   }
 
@@ -71,7 +74,7 @@
       var before = st.step * cfg.porDivision + st.pts, prevStep = st.step;
       apply(st, seq[i], cfg);
       out.push({
-        win: isWin(seq[i]), aegis: seq[i] === "G" || seq[i] === "P",
+        win: isWin(seq[i]), aegis: seq[i] === "G" || seq[i] === "P", premio: seq[i] === "B",
         delta: (st.step * cfg.porDivision + st.pts) - before,
         sube: st.step > prevStep, baja: st.step < prevStep,
         tier: STEPS[st.step].tier, division: STEPS[st.step].division, pts: st.pts

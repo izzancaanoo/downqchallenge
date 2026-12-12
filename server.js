@@ -174,13 +174,18 @@ function streamView(j) {
 }
 
 // Una letra por partida (ver js/rules.js): V/D, o G/P si se jugó con el castigo AEGIS
-const letter = m => (m.aegis ? (m.win ? "G" : "P") : (m.win ? "V" : "D"));
+// y B para el premio de la BORRUT SHELL, que no es una partida
+const letter = m => (m.premio ? "B" : m.aegis ? (m.win ? "G" : "P") : (m.win ? "V" : "D"));
 function history(j) {
   return j.partidas.slice().sort((a, b) => a.fecha - b.fecha).map(letter).join("");
 }
 // Para las apps que aún no conocen G y P: los mismos PRZPOINTS con solo V y D
-// (una victoria doble cuenta como dos victorias y una derrota protegida no aparece)
-const legacyHistory = hist => hist.replace(/G/g, "VV").replace(/P/g, "");
+// (una victoria doble cuenta como dos victorias y una derrota protegida no aparece). El premio, como las
+// victorias que más se le acercan
+const legacyHistory = hist => {
+  const cfg = Rules.config(DB.config.puntos);
+  return hist.replace(/G/g, "VV").replace(/P/g, "").replace(/B/g, "V".repeat(Math.max(0, Math.round(cfg.premio / cfg.victoria))));
+};
 
 function ranked() {
   const cfg = DB.config.puntos;
@@ -745,7 +750,7 @@ const TYPES = {
 };
 const PUBLIC_DIRS = ["css", "js", "img", "app"]; // app/: la app de iPhone (PWA), del proyecto downqchallenge-pwa
 const PUBLIC_FILES = ["index.html", "admin.html", "jugadores.html", "serf-shells.html", "obs.html", "privacidad.html",
-  "widgets.html", "obs-ranking.html", "obs-rango.html"];
+  "widgets.html", "obs-ranking.html", "obs-rango.html", "borrut.html"];
 
 function send(res, status, body, headers) {
   res.writeHead(status, Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, headers));

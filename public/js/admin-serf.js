@@ -70,6 +70,7 @@ window.AdminSerf = (function () {
     }).join("") : '<li class="hint">Todavía no se ha lanzado ninguna.</li>');
 
     renderGive(s);
+    renderBorrut(s.borrut, s.jugadores);
     if (!dirty) renderPrizes(s.castigos);
     $("sfAdd").disabled = $("sfPrizeRows").children.length >= s.maxCastigos;
   }
@@ -160,6 +161,72 @@ window.AdminSerf = (function () {
     }).finally(function () { save.disabled = false; });
   });
 
+  /* ---------- BORRUT SHELL ---------- */
+
+  var bs = $("bsForm"), bsDirty = false, bsEdits = 0;
+  function bsRow(c) { return prizeRow(c).replace('class="sf__prize"', 'class="sf__prize bs__row"'); }
+  function renderBorrut(b, jugadores) {
+    var l = b.lanzada;
+    $("bsState").innerHTML = l
+      ? "<b>Ya lanzada</b> a " + esc(l.a) + " el " + esc(Serf.date(l.fecha)) + " · " + esc(l.resultado) + (l.vista ? "" : " · aún no ha salido en su OBS")
+      : '<b class="ok">Disponible</b> · la lanzará ' + esc(b.lanzador);
+    setOptions(bs.probarPara, '<option value="">Elige…</option>' + jugadores.map(function (j) {
+      return '<option value="' + esc(j.id) + '">' + esc(j.nombre) + "</option>";
+    }).join(""));
+    if (bsDirty) return;
+    bs.lanzador.value = b.lanzador;
+    bs.puntos.value = b.puntos;
+    bs.premioNombre.value = b.premio.nombre;
+    bs.premioDetalle.value = b.premio.detalle;
+    Serf.setHTML($("bsRows"), b.castigos.map(bsRow).join(""));
+    $("bsAdd").disabled = b.castigos.length >= b.max;
+  }
+  function setBsDirty(on) {
+    bsDirty = on;
+    if (on) bsEdits++;
+    $("bsDirty").hidden = !on;
+    if (on) $("bsRows")._html = null;
+    $("bsAdd").disabled = $("bsRows").children.length >= state.borrut.max;
+  }
+  bs.addEventListener("input", function (e) { if (e.target.name !== "probarPara") setBsDirty(true); });
+  $("bsAdd").addEventListener("click", function () {
+    $("bsRows").insertAdjacentHTML("beforeend", bsRow({ nombre: "", detalle: "" }));
+    setBsDirty(true);
+    $("bsRows").lastElementChild.querySelector("input").focus();
+  });
+  $("bsRows").addEventListener("click", function (e) {
+    if (!e.target.closest("[data-act=quitar]")) return;
+    e.target.closest(".sf__prize").remove();
+    setBsDirty(true);
+  });
+  bs.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var msg = bs.querySelector(".form-msg"), save = bs.querySelector("[type=submit]"), version = bsEdits;
+    msg.textContent = "";
+    save.disabled = true;
+    call("PUT", "/borrut", {
+      lanzador: bs.lanzador.value, puntos: Number(bs.puntos.value),
+      premio: { nombre: bs.premioNombre.value, detalle: bs.premioDetalle.value },
+      castigos: Array.prototype.map.call($("bsRows").children, function (row) {
+        return { nombre: row.querySelector("[name=nombre]").value, detalle: row.querySelector("[name=detalle]").value };
+      })
+    }).then(function (r) {
+      if (version === bsEdits) { setBsDirty(false); renderBorrut(r.borrut, r.jugadores); }
+      tools.toast("BORRUT SHELL guardada");
+    }, function (err) { msg.textContent = err.message; }).finally(function () { save.disabled = false; });
+  });
+  $("bsCopy").addEventListener("click", function () {
+    Serf.copy(Serf.link("borrut.html", state.borrut.clave)).then(function () { tools.toast("Enlace de la BORRUT SHELL copiado"); }, function (err) { tools.toast(err.message, true); });
+  });
+  $("bsNewLink").addEventListener("click", function () {
+    if (confirm("¿Cambiar el enlace de la BORRUT SHELL? El actual dejará de funcionar y tendrás que mandar el nuevo.")) act("POST", "/borrut/enlace", {}, "Enlace cambiado: copia y manda el nuevo");
+  });
+  $("bsTest").addEventListener("click", function () {
+    var who = bs.probarPara.value;
+    if (!who) { tools.toast("Elige a qué jugador le envías la prueba", true); return; }
+    act("POST", "/borrut/probar", { jugador: who }, "Prueba de la BORRUT SHELL enviada");
+  });
+
   /* ---------- Botones ---------- */
 
   $("sfActivo").addEventListener("change", function () { act("PUT", "/config", { activo: this.checked }, this.checked ? "Lanzamientos activados" : "Lanzamientos pausados"); });
@@ -200,7 +267,8 @@ window.AdminSerf = (function () {
     if (b.dataset.act === "estado") act("PUT", base, { activo: !l.activo }, l.activo ? "Castigo terminado" : "Castigo reactivado para " + l.a);
     else if (b.dataset.act === "sin-audio") {
       if (confirm("¿Borrar el mensaje de voz de " + l.de + "?")) act("DELETE", base + "/audio", {}, "Audio borrado");
-    } else if (confirm("¿Anular este lanzamiento? " + l.de + " recuperará su SERF SHELL y el castigo se quitará.")) {
+    } else if (confirm(l.borrut ? "¿Anular la BORRUT SHELL? Volverá a estar disponible y se quitará lo que dio (castigo o premio)."
+      : "¿Anular este lanzamiento? " + l.de + " recuperará su SERF SHELL y el castigo se quitará.")) {
       act("DELETE", base, {}, "Lanzamiento anulado");
     }
   });

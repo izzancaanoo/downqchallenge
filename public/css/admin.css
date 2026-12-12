@@ -201,3 +201,10 @@ body.admin { min-height: 100vh; }
   .game { grid-template-columns: auto auto minmax(0, 1fr); }
   .game__origin { grid-column: 1 / -1; order: 3; }
 }
+
+/* BORRUT SHELL */
+.bs { border-color: rgba(255, 216, 107, 0.55); box-shadow: 0 0 50px -28px rgba(255, 216, 107, 0.7); }
+.bs h3 { color: #ffd86b; }
+.bs__state b { color: #ffd86b; }
+.bs__state b.ok { color: var(--win); }
+.bs__test { align-items: end; grid-template-columns: minmax(0, 1fr) auto; padding-top: 14px; border-top: 1px solid var(--line-soft); }

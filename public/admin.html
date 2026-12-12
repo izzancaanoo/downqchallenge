@@ -181,6 +181,36 @@
         </div>
         <p class="form-msg" role="alert"></p>
       </form>
+
+      <form class="card bs" id="bsForm">
+        <h3>BORRUT SHELL</h3>
+        <p class="hint">La concha legendaria dorada: solo se lanza una vez en todo el torneo y la lanza alguien que no juega, con su propio enlace. Si en la ruleta sale el premio, los PRZPOINTS se le suman al momento al jugador. Para devolverla («Anular» en Lanzamientos), quedará disponible otra vez y se quitará el premio si lo dio.</p>
+        <p class="bs__state" id="bsState"></p>
+        <div class="pair-form__actions">
+          <button class="btn btn--gold btn--sm" type="button" id="bsCopy">Copiar su enlace</button>
+          <button class="btn btn--ghost btn--sm" type="button" id="bsNewLink">Cambiar enlace</button>
+        </div>
+        <div class="sf__give">
+          <label class="field"><span>Quién la lanza</span><input name="lanzador" maxlength="24" required></label>
+          <label class="field"><span>PRZPOINTS del premio</span><input name="puntos" type="number" min="1" max="1000" step="1" required></label>
+        </div>
+        <div class="sf__give">
+          <label class="field"><span>Premio</span><input name="premioNombre" maxlength="22" required></label>
+          <label class="field"><span>Detalle del premio</span><input name="premioDetalle" maxlength="140"></label>
+        </div>
+        <p class="hint">Castigos de su ruleta (el premio va en medio y todos tienen la misma probabilidad):</p>
+        <div class="sf__prizes" id="bsRows"></div>
+        <div class="pair-form__actions">
+          <button class="btn btn--ghost btn--sm" type="button" id="bsAdd">Añadir castigo</button>
+          <button class="btn btn--gold btn--sm" type="submit">Guardar BORRUT SHELL</button>
+          <span class="hint" id="bsDirty" hidden>Hay cambios sin guardar</span>
+        </div>
+        <p class="form-msg" role="alert"></p>
+        <div class="sf__give bs__test">
+          <label class="field"><span>Probar en el OBS de</span><select name="probarPara"></select></label>
+          <button class="btn btn--ghost btn--sm" type="button" id="bsTest">Enviar prueba</button>
+        </div>
+      </form>
     </section>
   </div>
 </main>

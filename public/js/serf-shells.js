@@ -1,7 +1,11 @@
-/* Página de SERF SHELLS: cada jugador entra con su enlace personal, graba un audio y lanza conchas. */
+/* Página de SERF SHELLS: cada jugador entra con su enlace personal, graba un audio y lanza conchas.
+   También la usa borrut.html (body data-modo="borrut"): la de quien lanza la BORRUT SHELL, con su propio enlace. */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var esc = Serf.esc, STORE = "ddq-serf-clave";
+  var BORRUT = document.body.dataset.modo === "borrut";
+  var SHELL = BORRUT ? "BORRUT SHELL" : "SERF SHELL";
+  var API = BORRUT ? "api/serf/borrut/" : "api/serf/";
+  var esc = Serf.esc, STORE = BORRUT ? "ddq-borrut-clave" : "ddq-serf-clave";
   var key = "", me = null, info = null;
   var voice = null;   // la grabación original (muestras), para poder cambiar de efecto sin volver a grabar
   var effect = "normal";
@@ -52,7 +56,7 @@
   var round = 0;
   function refresh() {
     var mine = ++round, usedKey = key;
-    return Promise.all([api("GET", "api/serf/estado"), usedKey ? api("GET", "api/serf/yo") : null]).then(function (r) {
+    return Promise.all([api("GET", API + "estado"), usedKey ? api("GET", API + "yo") : null]).then(function (r) {
       if (mine !== round || usedKey !== key) return; // ya hay una respuesta más nueva en camino
       info = r[0];
       me = r[1];
@@ -76,22 +80,23 @@
     $("access").hidden = false;
     $("player").hidden = true;
     var nav = document.querySelector(".nav__widgets");
-    if (nav) nav.hidden = true;
+    if (nav && !BORRUT) nav.hidden = true;
   }
 
   function render() {
     var nav = document.querySelector(".nav__widgets");
-    if (nav) nav.hidden = !me; // la pestaña «Widgets OBS» solo tiene sentido con el enlace personal
+    if (nav && !BORRUT) nav.hidden = !me; // la pestaña «Widgets OBS» solo tiene sentido con el enlace personal
     $("access").hidden = Boolean(me);
     $("player").hidden = !me;
     if (me) renderMe();
 
     Serf.setHTML($("prizes"), info.castigos.map(function (c) {
-      return "<li><b>" + esc(c.nombre) + "</b><span>" + esc(c.detalle) + "</span></li>";
+      return "<li" + (c.premio ? ' class="is-premio"' : "") + "><b>" + esc(c.nombre) + "</b><span>" + esc(c.detalle) + "</span></li>";
     }).join(""));
     Serf.setHTML($("feed"), info.lanzamientos.length ? info.lanzamientos.map(function (l) {
       var result = l.castigo ? esc(l.castigo) + (l.activo ? " <em>Activo</em>" : ' <em class="ok">Terminado</em>') : "<em>Ruleta por salir</em>";
-      return "<li><p><b>" + esc(l.de) + "</b> a <b>" + esc(l.a) + "</b></p><p>" + result + "</p><time>" + esc(Serf.date(l.fecha)) + "</time></li>";
+      return "<li" + (l.borrut ? ' class="is-borrut"' : "") + ">" + (l.borrut ? '<p class="feed__tag">BORRUT SHELL</p>' : "") +
+        "<p><b>" + esc(l.de) + "</b> a <b>" + esc(l.a) + "</b></p><p>" + result + "</p><time>" + esc(Serf.date(l.fecha)) + "</time></li>";
     }).join("") : '<li class="serf__hint">Todavía no se ha lanzado ninguna.</li>');
   }
 
@@ -104,12 +109,13 @@
     $("meName").textContent = me.nombre;
     $("mePair").textContent = me.riotId;
     $("meShells").textContent = me.shells;
-    $("meShellsLabel").textContent = me.shells === 1 ? "SERF SHELL" : "SERF SHELLS";
-    $("obsState").textContent = !me.obsConectados ? "Sin conectar" : me.obsConectados === 1 ? "1 OBS conectado" : me.obsConectados + " OBS conectados";
-    $("obsState").classList.toggle("is-on", me.obsConectados > 0);
+    $("meShellsLabel").textContent = BORRUT ? (me.shells ? "BORRUT SHELL" : "Ya lanzada") : me.shells === 1 ? "SERF SHELL" : "SERF SHELLS";
+    if (BORRUT) $("meShells").hidden = !me.shells;
+    if ($("obsState")) $("obsState").textContent = !me.obsConectados ? "Sin conectar" : me.obsConectados === 1 ? "1 OBS conectado" : me.obsConectados + " OBS conectados";
+    if ($("obsState")) $("obsState").classList.toggle("is-on", me.obsConectados > 0);
 
-    $("actives").hidden = !me.activos.length;
-    Serf.setHTML($("activeList"), me.activos.map(function (a) {
+    if ($("actives")) $("actives").hidden = !me.activos.length;
+    if ($("activeList")) Serf.setHTML($("activeList"), me.activos.map(function (a) {
       return "<li><b>" + esc(a.nombre) + "</b>" + (a.detalle ? "<p>" + esc(a.detalle) + "</p>" : "") + "</li>";
     }).join(""));
 
@@ -131,8 +137,8 @@
     b.disabled = sending || recording || recBusy || !info.activo || me.shells < 1 || !t;
     b.textContent = sending ? "Lanzando…"
       : recording || recBusy ? "Termina primero el audio"
-      : !info.activo ? "Lanzamientos pausados"
-      : me.shells < 1 ? "No te quedan SERF SHELLS"
+      : !info.activo ? (BORRUT ? "La BORRUT SHELL ya se ha lanzado" : "Lanzamientos pausados")
+      : me.shells < 1 ? (BORRUT ? "La BORRUT SHELL ya se ha lanzado" : "No te quedan SERF SHELLS")
       : t ? "Lanzar a " + t.nombre : "Elige a quién";
     $("recBtn").disabled = sending || recBusy;
     $("recDelete").disabled = sending;
@@ -309,18 +315,18 @@
     e.preventDefault();
     var t = selected();
     if (!t || $("sendBtn").disabled) return;
-    if (!confirm("¿Lanzar una SERF SHELL a «" + t.nombre + "»" + (!clip ? " sin mensaje de voz" : " con tu mensaje de voz" + (effect === "normal" ? "" : " y el efecto «" + effectName() + "»")) + "? No se puede deshacer.")) return;
+    if (!confirm("¿Lanzar " + (BORRUT ? "la BORRUT SHELL (solo hay una en todo el torneo)" : "una SERF SHELL") + " a «" + t.nombre + "»" + (!clip ? " sin mensaje de voz" : " con tu mensaje de voz" + (effect === "normal" ? "" : " y el efecto «" + effectName() + "»")) + "? No se puede deshacer.")) return;
     attempt = attempt || newId();
     sending = true;
     $("recPlayer").pause();
     message("");
     updateSend();
-    api("POST", "api/serf/lanzar", { intento: attempt, objetivo: t.id, audio: clip ? clip.base64 : null }).then(function (r) {
+    api("POST", API + "lanzar", { intento: attempt, objetivo: t.id, audio: clip ? clip.base64 : null }).then(function (r) {
       me = r.yo;
       dropVoice();
       setEffect("normal");
       document.querySelectorAll("#targets input").forEach(function (x) { x.checked = false; });
-      message("¡SERF SHELL lanzada a " + t.nombre + "! Le saldrá en OBS y la ruleta hará el resto.");
+      message("¡" + SHELL + " lanzada a " + t.nombre + "! Le saldrá en OBS y la ruleta hará el resto.");
     }).catch(function (err) {
       // Solo si el servidor la rechazó es seguro empezar otro intento; si fue la red, quizá sí llegó
       if (err.status >= 400 && err.status < 500) { attempt = null; message(err.message, true); }

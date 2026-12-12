@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BORRUT SHELL · DownQChallenge</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#070a12">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/serf.css">
+</head>
+<body class="serf serf--borrut" data-modo="borrut">
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="index.html" aria-label="DownQChallenge, inicio">
+      <img class="brand__mark" src="img/mark.svg" alt="">
+      <span class="brand__name">DownQ<b>Challenge</b></span>
+    </a>
+    <nav class="nav__links" aria-label="Secciones">
+      <a href="index.html#ranking">Ranking</a>
+      <a class="nav__players" href="jugadores.html">Jugadores</a>
+      <a class="nav__shells" href="serf-shells.html">Serf Shells</a>
+      <a class="nav__admin" href="admin.html">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap serf__main">
+  <header class="serf__hero">
+    <img src="img/borrut-shell.svg" alt="" width="200" height="200">
+    <div>
+      <h1>BORRUT SHELL</h1>
+      <p>La concha legendaria: solo hay una en todo el torneo. Elige a quién se la lanzas y su ruleta decidirá entre castigos muy fuertes y un premio que le hará subir en la clasificación.</p>
+    </div>
+  </header>
+
+  <p class="serf__note" id="note" role="alert" hidden></p>
+
+  <form class="serf__card access" id="access" hidden>
+    <h2>Entra con tu enlace</h2>
+    <p>Abre el enlace de la BORRUT SHELL que te ha dado el organizador o pégalo aquí.</p>
+    <div class="access__row">
+      <label class="sr-only" for="accessKey">Enlace personal</label>
+      <input id="accessKey" type="password" placeholder="Pega tu enlace personal" autocomplete="off" required>
+      <button class="btn btn--gold btn--sm" type="submit">Entrar</button>
+    </div>
+  </form>
+
+  <div class="serf__cols" id="player" hidden>
+    <form class="serf__card launch" id="launch">
+      <div class="launch__top">
+        <div>
+          <h2 id="meName"></h2>
+          <p id="mePair"></p>
+        </div>
+        <p class="launch__count"><b id="meShells">0</b><span id="meShellsLabel">SERF SHELLS</span></p>
+      </div>
+
+      <fieldset>
+        <legend>¿A quién?</legend>
+        <div class="targets" id="targets"></div>
+      </fieldset>
+
+      <fieldset id="audioBox">
+        <legend>Mensaje de voz (opcional)</legend>
+        <div class="rec">
+          <button class="btn btn--ghost btn--sm" type="button" id="recBtn">Grabar audio</button>
+          <span class="rec__time" id="recTime" role="status"></span>
+          <button class="serf__link" type="button" id="recDelete" hidden>Borrar audio</button>
+        </div>
+        <div class="voice" id="voiceBox" hidden>
+          <p class="voice__label" id="fxLabel">Elige un efecto de voz</p>
+          <div class="fx" id="fxList" role="radiogroup" aria-labelledby="fxLabel"></div>
+          <p class="voice__label">Escúchalo: así sonará en OBS</p>
+          <audio id="recPlayer" controls aria-label="Mensaje de voz con el efecto elegido"></audio>
+        </div>
+        <p class="serf__hint" id="recHint"></p>
+      </fieldset>
+
+      <button class="btn btn--gold launch__send" type="submit" id="sendBtn">Lanzar BORRUT SHELL</button>
+      <p class="serf__msg" id="launchMsg" role="status"></p>
+    </form>
+
+    <section class="serf__card" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle">Cómo funciona</h2>
+      <ol class="borrut__steps">
+        <li>Elige a qué jugador se la lanzas.</li>
+        <li>Si quieres, grábale un mensaje de voz de hasta 10 segundos.</li>
+        <li>Al lanzarla, le sale en directo en su OBS con su ruleta dorada.</li>
+      </ol>
+      <p class="serf__hint">Solo se puede lanzar una vez: después, este enlace ya no sirve para nada. No se lo pases a nadie.</p>
+      <button class="serf__link" type="button" id="leave">Salir en este navegador</button>
+    </section>
+  </div>
+
+  <div class="serf__cols serf__cols--even">
+    <section class="serf__card" aria-labelledby="feedTitle">
+      <h2 id="feedTitle">Últimos lanzamientos</h2>
+      <ul class="feed" id="feed"></ul>
+    </section>
+    <section class="serf__card" aria-labelledby="listTitle">
+      <h2 id="listTitle">Ruleta de la BORRUT SHELL</h2>
+      <ul class="prizes" id="prizes"></ul>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <p><b>DownQChallenge</b> · Torneo de la comunidad. No está afiliado ni respaldado por Riot Games.</p>
+  </div>
+</footer>
+
+<script src="js/serf-comun.js"></script>
+<script src="js/voz.js"></script>
+<script src="js/serf-shells.js"></script>
+</body>
+</html>

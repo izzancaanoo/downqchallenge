@@ -13,6 +13,9 @@
  *     «AEGIS» -> su siguiente partida da el doble de PRZPOINTS si gana y no quita si pierde; se gasta solo (server.js)
  *     «Reverse» -> como la carta del UNO: a quien le llega no le toca nada y la concha vuelve a quien la lanzó,
  *                  que gira su propia ruleta (sin Reverse) sin gastar conchas
+ * - BORRUT SHELL (DB.serf.borrut): concha legendaria dorada que solo se lanza una vez en todo el torneo. La lanza
+ *   alguien que no juega (Arnau 51) con su propio enlace (borrut.clave). Su ruleta tiene castigos fuertes y un
+ *   premio que suma PRZPOINTS (DB.config.puntos.premio): se guarda como una «partida» con premio: true.
  */
 "use strict";
 const crypto = require("node:crypto");
@@ -72,6 +75,15 @@ const POSICIONES = "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-cl
 const ROLES = [["Top", "top"], ["Jungla", "jungle"], ["Mid", "middle"], ["ADC", "bottom"], ["Support", "utility"]]
   .map(([nombre, icono]) => ({ nombre, imagen: POSICIONES + icono + ".png" }));
 const RULETA_CAMPEONES = 12;
+const MAX_BORRUT = 11; // castigos de la BORRUT SHELL, más el premio
+const BORRUT_CASTIGOS = [
+  ["Solo un campeón", "Juega tu siguiente partida con el campeón que peor se te da (lo elige el chat)."],
+  ["Sin sonido", "Juega tu siguiente partida con el juego en silencio."],
+  ["Mando del chat", "El chat elige tus objetos durante toda la siguiente partida."],
+  ["Cámara fija", "Juega tu siguiente partida con la cámara bloqueada."],
+  ["Directo en susurros", "Habla susurrando durante las 3 siguientes partidas."],
+  ["Sin flash", "Juega tus 2 siguientes partidas sin Destello."]
+];
 const REVERSE_MS = 20e3; // la concha devuelta llega a quien la lanzó cuando a su rival ya le ha salido el Reverse // la ruleta enseña unos cuantos; el elegido sale de todos
 
 // Lista de campeones de Data Dragon (nombre en español e imagen). Se renueva cada 12 h
@@ -148,6 +160,14 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       if (!Number.isInteger(j.shells)) { j.shells = 0; changed = true; }
     }
     if (!Array.isArray(s.activos)) { s.activos = []; changed = true; }
+    if (!s.borrut) {
+      s.borrut = {
+        clave: newKey(), lanzador: "Arnau 51", lanzamiento: null,
+        castigos: BORRUT_CASTIGOS.map(([nombre, detalle]) => ({ id: crypto.randomUUID(), nombre, detalle })),
+        premio: { nombre: "Premio legendario", detalle: "Suma PRZPOINTS al momento en la clasificación." }
+      };
+      changed = true;
+    }
     // Quien deja el torneo deja de tener sus castigos
     const antes = s.activos.length;
     s.activos = s.activos.filter(a => playerOf(a.jugador));
@@ -213,7 +233,8 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   const activeOf = l => DB.serf.activos.find(a => a.lanzamiento === l.id);
   const activeView = a => ({
     id: a.id, nombre: conResultado(a.nombre, a.resultado), detalle: a.detalle,
-    imagen: a.resultado ? a.resultado.imagen : null, aegis: tipoDe(a.nombre) === "aegis"
+    imagen: a.resultado ? a.resultado.imagen : null, aegis: tipoDe(a.nombre) === "aegis",
+    borrut: Boolean(a.lanzamiento && (DB.serf.lanzamientos.find(l => l.id === a.lanzamiento) || {}).borrut)
   });
 
   // Sorteo de la segunda ruleta si el castigo lo necesita; null si no. Antes de gastar nada:
@@ -233,14 +254,17 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       id: l.id, de: l.de.nombre, a: l.a.nombre,
       opciones: l.opciones, indice: l.indice, giro: l.giro,
       castigo: l.castigo, audio: Boolean(l.audio), sorteo: l.sorteo || null,
-      reverse: Boolean(l.rebote), rebote: Boolean(l.vueltaDe)
+      reverse: Boolean(l.rebote), rebote: Boolean(l.vueltaDe),
+      borrut: Boolean(l.borrut), premioIndice: l.borrut ? l.premioIndice : -1, puntos: l.premio || 0
     };
   }
   // En las listas, la concha devuelta se distingue: «Dos (Reverse)»
   const fromName = l => l.de.nombre + (l.vueltaDe ? " (Reverse)" : "");
   // Lo que todavía tiene que salir en un OBS: sus castigos activos sin ver y los Reverse que no ha visto nadie
   const pendingFor = (l, obs) => !seen(l, obs) && !(l.desde > Date.now()) &&
-    (activeOf(l) || (l.rebote && !Object.keys(l.vistos).length));
+    (activeOf(l) || ((l.rebote || l.borrut) && !Object.keys(l.vistos).length));
+  // Lo que salió en la ruleta, para las listas: «Premio legendario (+100 PRZPOINTS)»
+  const resultName = l => (l.premio ? l.castigo.nombre + " (+" + l.premio + " PRZPOINTS)" : conResultado(l.castigo.nombre, resultadoDe(l.sorteo)));
 
   // Castigos activos del jugador que se pueden enseñar. Los de la ruleta, solo cuando ya ha salido:
   // en ese OBS o, si no se indica ninguno, en cualquiera
@@ -303,9 +327,9 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       castigos: s.castigos.map(c => ({ nombre: c.nombre, detalle: c.detalle })),
       jugadores: DB.jugadores.map(j => ({ id: j.id, nombre: shortName(j), tag: j.nombre ? j.riotId : j.riotId.slice(j.riotId.lastIndexOf("#")) })),
       lanzamientos: s.lanzamientos.slice(-15).reverse().map(l => ({
-        id: l.id, fecha: l.fecha, de: fromName(l), a: l.a.nombre, activo: Boolean(activeOf(l)),
+        id: l.id, fecha: l.fecha, de: fromName(l), a: l.a.nombre, activo: Boolean(activeOf(l)), borrut: Boolean(l.borrut),
         // Sin destripes: el castigo no es público hasta que ha salido en algún OBS
-        castigo: !activeOf(l) || Object.keys(l.vistos).length ? conResultado(l.castigo.nombre, resultadoDe(l.sorteo)) : null
+        castigo: (!activeOf(l) && !l.borrut) || Object.keys(l.vistos).length ? resultName(l) : null
       }))
     };
   }
@@ -328,13 +352,105 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
         castigos: s.activos.filter(a => a.jugador === j.id).map(a => ({ ...activeView(a), ruleta: Boolean(a.lanzamiento) }))
       })),
       lanzamientos: s.lanzamientos.slice(-50).reverse().map(l => ({
-        id: l.id, fecha: l.fecha, de: fromName(l), a: l.a.nombre,
-        castigo: { nombre: conResultado(l.castigo.nombre, resultadoDe(l.sorteo)), detalle: l.castigo.detalle },
+        id: l.id, fecha: l.fecha, de: fromName(l), a: l.a.nombre, borrut: Boolean(l.borrut),
+        castigo: { nombre: resultName(l), detalle: l.castigo.detalle },
         audio: l.audio, activo: Boolean(activeOf(l)),
-        reactivable: Boolean(playerOf(l.a.id)) && !l.rebote, // un Reverse no se reactiva; no, si el jugador ya no está (o era un lanzamiento entre dúos)
+        reactivable: Boolean(playerOf(l.a.id)) && !l.rebote && !l.premio, // un Reverse o un premio no se reactiva; no, si el jugador ya no está (o era un lanzamiento entre dúos)
         vistos: Object.keys(l.vistos).length
-      }))
+      })),
+      borrut: borrutAdmin()
     };
+  }
+
+  /* ----------------------------------------------------- BORRUT SHELL */
+
+  const premioPuntos = () => (DB.config.puntos && typeof DB.config.puntos.premio === "number" ? DB.config.puntos.premio : 100);
+  // Ruleta de la BORRUT SHELL: los castigos y el premio en medio
+  function borrutOptions() {
+    const b = DB.serf.borrut, list = b.castigos.slice();
+    const at = Math.ceil(list.length / 2);
+    list.splice(at, 0, { nombre: b.premio.nombre, detalle: b.premio.detalle, premio: true });
+    return list;
+  }
+  const borrutLaunch = () => DB.serf.borrut.lanzamiento && DB.serf.lanzamientos.find(l => l.id === DB.serf.borrut.lanzamiento);
+  function borrutAdmin() {
+    const b = DB.serf.borrut, l = borrutLaunch();
+    return {
+      lanzador: b.lanzador, clave: b.clave, castigos: b.castigos, premio: b.premio, puntos: premioPuntos(), max: MAX_BORRUT,
+      lanzada: l ? { a: l.a.nombre, fecha: l.fecha, resultado: resultName(l), vista: Object.keys(l.vistos).length > 0 } : null
+    };
+  }
+  // Lo que ve Arnau en su página (mismo formato que la de los jugadores)
+  function borrutPublic() {
+    const v = publicView(), lanzada = Boolean(borrutLaunch());
+    return Object.assign(v, {
+      activo: !lanzada, borrut: true,
+      castigos: borrutOptions().map(c => ({ nombre: c.nombre + (c.premio ? " (+" + premioPuntos() + " PRZPOINTS)" : ""), detalle: c.detalle, premio: Boolean(c.premio) }))
+    });
+  }
+  function borrutMe() {
+    const b = DB.serf.borrut;
+    return { id: "borrut", nombre: b.lanzador, riotId: "BORRUT SHELL", shells: borrutLaunch() ? 0 : 1, claveObs: null, obsConectados: 0, activos: [] };
+  }
+  function requireBorrut(req) {
+    const clave = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+    if (!isKey(clave) || clave !== DB.serf.borrut.clave) throw fail(401, "Este enlace ya no es válido. Pide uno nuevo al organizador.");
+    return DB.serf.borrut;
+  }
+
+  async function launchBorrut(req, res) {
+    requireBorrut(req);
+    const body = await readBody(req, BODY_MAX);
+    const lista = await prepararSorteo();
+    const b = requireBorrut(req), s = DB.serf;
+
+    if (!/^[0-9a-f-]{16,40}$/i.test(String(body.intento || ""))) throw badRequest("Falta el identificador del lanzamiento");
+    const repetido = s.lanzamientos.find(l => l.borrut && l.intento === body.intento);
+    if (repetido) return send(res, 200, { id: repetido.id, yo: borrutMe() });
+    if (borrutLaunch()) throw fail(409, "La BORRUT SHELL ya se ha lanzado: solo hay una en todo el torneo.");
+    const target = playerOf(body.objetivo);
+    if (!target) throw badRequest("Elige a qué jugador se la lanzas");
+    if (body.audio && !s.audio) throw fail(409, "Los audios están desactivados. Quita el audio y vuelve a lanzar.");
+    const wav = body.audio ? parseAudio(body.audio) : null;
+
+    const opciones = borrutOptions(), indice = crypto.randomInt(opciones.length), c = opciones[indice];
+    const sorteo = c.premio ? null : sorteoPara(c, lista);
+    const l = {
+      id: crypto.randomUUID(), intento: body.intento, fecha: Date.now(), borrut: true,
+      de: { jugador: null, nombre: b.lanzador },
+      a: { id: target.id, nombre: shortName(target) },
+      opciones: opciones.map(o => o.nombre), indice, giro: crypto.randomInt(1000) / 1000,
+      premioIndice: opciones.findIndex(o => o.premio),
+      castigo: { nombre: c.nombre, detalle: c.detalle },
+      audio: Boolean(wav), vistos: {}, sorteo
+    };
+    if (wav) {
+      fs.mkdirSync(audioDir, { recursive: true });
+      fs.writeFileSync(audioFile(l), wav);
+    }
+    s.lanzamientos.push(l);
+    b.lanzamiento = l.id;
+    if (c.premio) {
+      // Cuenta en la clasificación al momento: va en su historial como una entrada más (letra B en rules.js)
+      l.premio = premioPuntos();
+      target.partidas.push({ id: "premio-" + l.id, premio: true, win: false, fecha: Date.now(), origen: "premio" });
+    } else activate(target, l.castigo, l.id, resultadoDe(sorteo));
+    save();
+    emit(target.id, "lanzamiento", obsEvent(l));
+    return send(res, 201, { id: l.id, yo: borrutMe() });
+  }
+
+  // Prueba en el OBS de un jugador: ni se guarda ni gasta la BORRUT SHELL
+  async function testBorrut(jugador) {
+    if (!connected(jugador.id)) throw fail(409, "Ese jugador no tiene ningún OBS conectado.");
+    const lista = await prepararSorteo();
+    const opciones = borrutOptions(), indice = crypto.randomInt(opciones.length), c = opciones[indice];
+    emit(jugador.id, "lanzamiento", {
+      id: "prueba-" + crypto.randomUUID(), prueba: true, de: DB.serf.borrut.lanzador, a: shortName(jugador),
+      opciones: opciones.map(o => o.nombre), indice, giro: crypto.randomInt(1000) / 1000, audio: false,
+      castigo: { nombre: c.nombre, detalle: c.detalle }, sorteo: c.premio ? null : sorteoPara(c, lista),
+      borrut: true, premioIndice: opciones.findIndex(o => o.premio), puntos: c.premio ? premioPuntos() : 0
+    });
   }
 
   /* ----------------------------------------------------------- lanzar */
@@ -478,6 +594,9 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     const query = new URL("http://localhost" + req.url).searchParams;
 
     if (route === "GET estado") return send(res, 200, publicView());
+    if (route === "GET borrut/estado") return send(res, 200, borrutPublic());
+    if (route === "GET borrut/yo") { requireBorrut(req); return send(res, 200, borrutMe()); }
+    if (route === "POST borrut/lanzar") return launchBorrut(req, res);
     if (route === "GET yo") return send(res, 200, playerView(requirePlayer(req)));
     if (route === "POST lanzar") return launch(req, res);
 
@@ -521,6 +640,43 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     const body = method === "GET" ? {} : await readBody(req);
     const [what, id, sub] = parts;
     const s = DB.serf;
+
+    if (what === "borrut") {
+      const b = s.borrut;
+      if (!id && method === "PUT") {
+        const clean = (v, max) => String(v || "").trim().slice(0, max);
+        if (body.lanzador !== undefined) {
+          const lanzador = clean(body.lanzador, 24);
+          if (!lanzador) throw badRequest("Pon el nombre de quien la lanza");
+          b.lanzador = lanzador;
+        }
+        if (body.castigos !== undefined) {
+          if (!Array.isArray(body.castigos)) throw badRequest("Faltan los castigos");
+          const list = body.castigos.map(c => ({ id: crypto.randomUUID(), nombre: clean(c && c.nombre, 22), detalle: clean(c && c.detalle, 140) }));
+          if (list.some(c => !c.nombre)) throw badRequest("Todos los castigos necesitan un nombre");
+          if (list.length < 1 || list.length > MAX_BORRUT) throw badRequest("La BORRUT SHELL necesita entre 1 y " + MAX_BORRUT + " castigos");
+          b.castigos = list;
+        }
+        if (body.premio !== undefined) {
+          const nombre = clean(body.premio && body.premio.nombre, 22);
+          if (!nombre) throw badRequest("El premio necesita un nombre");
+          b.premio = { nombre, detalle: clean(body.premio.detalle, 140) };
+        }
+        if (body.puntos !== undefined) {
+          if (!Number.isInteger(body.puntos) || body.puntos < 1 || body.puntos > 1000) throw badRequest("Los PRZPOINTS del premio tienen que ser un número entre 1 y 1000");
+          DB.config.puntos = Object.assign({}, DB.config.puntos, { premio: body.puntos });
+        }
+        return done();
+      }
+      if (id === "enlace" && method === "POST") {
+        b.clave = newKey();
+        return done();
+      }
+      if (id === "probar" && method === "POST") {
+        await testBorrut(playerById(body.jugador));
+        return send(res, 200, adminView());
+      }
+    }
 
     if (what === "config" && method === "PUT") {
       if (typeof body.activo === "boolean") s.activo = body.activo;
@@ -589,7 +745,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       if (!sub && method === "PUT") {
         if (typeof body.activo !== "boolean") throw badRequest("Falta el estado");
         if (a && !body.activo) deactivate(a);
-        if (!a && body.activo && l.rebote) throw badRequest("Un Reverse no deja castigo que reactivar");
+        if (!a && body.activo && (l.rebote || l.premio)) throw badRequest("Ese lanzamiento no dejó castigo que reactivar");
         if (!a && body.activo) {
           const jugador = playerById(l.a.id);
           activate(jugador, l.castigo, l.id, resultadoDe(l.sorteo));
@@ -606,6 +762,12 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
           s.lanzamientos = s.lanzamientos.filter(y => y !== x);
           const autor = x.de.jugador && playerOf(x.de.jugador);
           if (autor) autor.shells = Math.min(MAX_SHELLS, autor.shells + 1);
+          if (x.borrut) {
+            // La BORRUT SHELL vuelve a estar disponible y, si dio el premio, se le quita
+            if (s.borrut.lanzamiento === x.id) s.borrut.lanzamiento = null;
+            const t = playerOf(x.a.id);
+            if (t) t.partidas = t.partidas.filter(m => m.id !== "premio-" + x.id);
+          }
           const ax = activeOf(x);
           if (ax) deactivate(ax);
           else if (x.a.id) emit(x.a.id, "cancelado", { id: x.id });

@@ -13,12 +13,18 @@
   <div class="status" id="status" hidden></div>
 
   <main class="stage" id="stage" hidden>
+    <!-- BORRUT SHELL: oscuridad y franjas de cine, rayos de luz, aviso y onda expansiva -->
+    <div class="cine" id="cine"><i></i><i></i></div>
+    <div class="rays" id="rays"></div>
+    <p class="omen" id="omen">Algo legendario<br>se acerca…</p>
+    <div class="shock" id="shock"><i></i><i></i><i></i></div>
     <div class="flash" id="flash"></div>
+    <canvas class="confetti" id="confetti"></canvas>
     <img class="shell" id="shell" src="img/serf-shell.svg" alt="">
 
     <section class="card hit" id="hit" hidden>
       <p class="kicker" id="hitKicker">¡Impacto!</p>
-      <h1>SERF SHELL</h1>
+      <h1 id="hitTitle">SERF SHELL</h1>
       <p class="who"><b id="from"></b></p>
       <p class="to"><span id="toVerb">se la ha lanzado a</span> <b id="to"></b></p>
       <div class="voice" id="voice" hidden><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span>Mensaje de voz</span></div>
@@ -27,7 +33,7 @@
     <section class="roulette" id="roulette" hidden>
       <div class="pointer"></div>
       <svg class="wheel" id="wheel" viewBox="-210 -210 420 420"></svg>
-      <img class="hub" src="img/serf-shell.svg" alt="">
+      <img class="hub" id="hub" src="img/serf-shell.svg" alt="">
     </section>
 
     <section class="card result" id="result" hidden>
@@ -47,7 +53,7 @@
   </main>
 
   <aside class="pending" id="pending" hidden>
-    <img src="img/serf-shell.svg" alt="">
+    <img id="pendingIcon" src="img/serf-shell.svg" alt="">
     <div><h2 id="pendingTitle">Castigo activo</h2><ul id="pendingList"></ul></div>
   </aside>
 

@@ -89,3 +89,13 @@
   .serf__card { padding: 18px; }
   .access__row { flex-direction: column; }
 }
+
+/* BORRUT SHELL (borrut.html) y sus lanzamientos en la lista */
+.serf--borrut .serf__hero img { filter: drop-shadow(0 0 30px rgba(255, 216, 107, 0.6)); }
+.serf--borrut .serf__hero h1 { background: linear-gradient(180deg, #fffbea, #ffd86b 55%, #c8902c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.serf--borrut .launch { border-color: rgba(255, 216, 107, 0.55); box-shadow: 0 0 60px -25px rgba(255, 216, 107, 0.6); }
+.borrut__steps { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+.prizes li.is-premio b { color: #ffd86b; }
+.prizes li.is-premio b::before { content: "★ "; }
+.feed li.is-borrut { padding-inline: 12px; border-radius: 10px; background: rgba(255, 216, 107, 0.08); border: 1px solid rgba(255, 216, 107, 0.35); }
+.feed__tag { font: 700 0.7rem/1 var(--ui); letter-spacing: 0.2em; color: #ffd86b; }
