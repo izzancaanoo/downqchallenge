@@ -90,6 +90,7 @@
         img.onerror = function () { img.remove(); };
       }
       top.append(el("b", p.nombre));
+      if (p.progreso) top.append(el("em", p.progreso)); // partidas cumplidas de las que pide
       if (p.detalle) li.append(el("p", p.detalle));
       li.className = (p.borrut ? "is-borrut" : "") + (known && !known[p.id] ? " is-new" : "");
       if (p.borrut) li.firstChild.className = "pending__tag";
@@ -698,7 +699,8 @@
       sound.fly();
       await wait(1600, run);
     } else {
-      $("prizeNext").textContent = s ? (s.tipo === "rol" ? "Ahora, el rol…" : "Ahora, el campeón…") : premio ? "Ya suma en la clasificación" : "En la siguiente partida";
+      $("prizeNext").textContent = s ? (s.tipo === "rol" ? "Ahora, el rol…" : "Ahora, el campeón…") : premio ? "Ya suma en la clasificación"
+        : ev.ajuste ? (ev.ajuste < 0 ? "Ya se han restado de la clasificación" : "Ya suma en la clasificación") : "En la siguiente partida";
       await wait(s ? 4500 : B ? (premio ? 13000 : 9500) : 9000, run);
     }
 

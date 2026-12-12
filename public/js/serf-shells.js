@@ -116,7 +116,8 @@
 
     if ($("actives")) $("actives").hidden = !me.activos.length;
     if ($("activeList")) Serf.setHTML($("activeList"), me.activos.map(function (a) {
-      return "<li><b>" + esc(a.nombre) + "</b>" + (a.detalle ? "<p>" + esc(a.detalle) + "</p>" : "") + "</li>";
+      return "<li><b>" + esc(a.nombre) + "</b>" + (a.progreso ? " <em>" + esc(a.progreso) + "</em>" : "") +
+        (a.detalle ? "<p>" + esc(a.detalle) + "</p>" : "") + (a.auto ? '<p class="serf__hint">Se quita solo al cumplirlo.</p>' : "") + "</li>";
     }).join(""));
 
     var prev = selected(), rivals = info.jugadores.filter(function (j) { return j.id !== me.id; });

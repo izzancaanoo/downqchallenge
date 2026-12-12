@@ -175,7 +175,8 @@ function streamView(j) {
 
 // Una letra por partida (ver js/rules.js): V/D, o G/P si se jugó con el castigo AEGIS
 // y B para el premio de la BORRUT SHELL, que no es una partida
-const letter = m => (m.premio ? "B" : m.aegis ? (m.win ? "G" : "P") : (m.win ? "V" : "D"));
+// y (n) para los castigos que suman o restan PRZPOINTS de golpe
+const letter = m => (m.premio ? "B" : m.puntos ? "(" + m.puntos + ")" : m.aegis ? (m.win ? "G" : "P") : (m.win ? "V" : "D"));
 function history(j) {
   return j.partidas.slice().sort((a, b) => a.fecha - b.fecha).map(letter).join("");
 }
@@ -184,7 +185,9 @@ function history(j) {
 // victorias que más se le acercan
 const legacyHistory = hist => {
   const cfg = Rules.config(DB.config.puntos);
-  return hist.replace(/G/g, "VV").replace(/P/g, "").replace(/B/g, "V".repeat(Math.max(0, Math.round(cfg.premio / cfg.victoria))));
+  // Los (n) positivos, como victorias; los negativos no se pueden escribir con V y D: no aparecen
+  const wins = n => "V".repeat(Math.max(0, Math.round(n / cfg.victoria)));
+  return hist.replace(/G/g, "VV").replace(/P/g, "").replace(/B/g, wins(cfg.premio)).replace(/\(([+-]?\d+)\)/g, (m, n) => wins(Number(n)));
 };
 
 function ranked() {
@@ -456,7 +459,11 @@ async function scanPlayer(snapshot, startSec, endSec) {
     if (!valid) { found.ignoradas.push(id); continue; }
     const fecha = m.info.gameEndTimestamp || (m.info.gameStartTimestamp + m.info.gameDuration * 1000) || m.info.gameCreation;
     const empezada = m.info.gameStartTimestamp || m.info.gameCreation || fecha;
-    found.nuevas.push({ id, win: Boolean(me.win), fecha, empezada, origen: "riot" });
+    // Campeón, posición y hechizos: para comprobar solos los castigos de las SERF SHELLS
+    found.nuevas.push({
+      id, win: Boolean(me.win), fecha, empezada, origen: "riot",
+      campeonId: me.championId, campeon: me.championName, posicion: me.teamPosition || "", hechizos: [me.summoner1Id, me.summoner2Id]
+    });
   }
   return found;
 }
@@ -498,6 +505,7 @@ async function doSync() {
     for (const m of added) { j.partidas.push(m); nuevas++; }
     for (const mid of found.ignoradas) if (!have.has(mid)) j.ignoradas.push(mid);
     useAegis(j, added);
+    serf.checkGames(j.id, added);
   }
   if (nuevas) DB.jugadores.forEach(j => { j.posAnterior = before[j.id]; });
   DB.sincronizado = new Date().toISOString();

@@ -16,6 +16,11 @@
  * - BORRUT SHELL (DB.serf.borrut): concha legendaria dorada que solo se lanza una vez en todo el torneo. La lanza
  *   alguien que no juega (Arnau 51) con su propio enlace (borrut.clave). Su ruleta tiene castigos fuertes y un
  *   premio que suma PRZPOINTS (DB.config.puntos.premio): se guarda como una «partida» con premio: true.
+ * - Castigos de PRZPOINTS: si el nombre empieza por un número con signo («-50», «+30 PRZPOINTS»), se suman o
+ *   restan al momento en vez de quedar activo. Se guardan como una «partida» con puntos: n (ver rules.js).
+ * - Castigos que se quitan solos (reglaDe): con las partidas que encuentra Riot se comprueba si se han cumplido
+ *   (campeón o rol que tocó, partidas sin Destello) y, al llegar a las que pide su descripción, se quitan.
+ *   Los que no se pueden comprobar (Comentarista, Karaoke…) los quita el admin.
  */
 "use strict";
 const crypto = require("node:crypto");
@@ -60,20 +65,59 @@ const CASTIGOS_DUO = [
   ["De usted", "Trataos de usted y con muchísima educación toda la partida."]
 ];
 
-// Qué tiene de especial un castigo, por su nombre (sin tildes ni mayúsculas): "campeon", "rol", "aegis", "reverse" o ""
-function tipoDe(nombre) {
-  const n = String(nombre || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const azar = /random|aleatori|al azar/.test(n);
+const plano = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Qué tiene de especial un castigo (sin tildes ni mayúsculas): "campeon", "rol", "aegis", "reverse" o "".
+// AEGIS y Reverse, por el nombre; campeón y rol al azar, por el nombre o la descripción
+// («Solo un campeón: juega tus siguientes tres partidas con un campeón aleatorio»)
+function tipoDe(nombre, detalle) {
+  const n = plano(nombre), t = n + " " + plano(detalle);
+  const azar = /random|aleatori|al azar/;
   if (/\baegis\b/.test(n)) return "aegis";
   if (/\brevers[eo]\b/.test(n)) return "reverse";
-  if (/campeon/.test(n) && azar) return "campeon";
-  if (/\brol\b/.test(n) && azar) return "rol";
+  if (/campeon/.test(n) && azar.test(n)) return "campeon";
+  if (/\brol\b/.test(n) && azar.test(n)) return "rol";
+  if (/campeon/.test(t) && azar.test(t)) return "campeon";
+  if (/\brol\b/.test(t) && azar.test(t)) return "rol";
   return "";
 }
 
+// Cuántas partidas pide un castigo, por su descripción: «tus 5 siguientes partidas», «tres partidas»… (si no, 1)
+const NUMEROS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
+function partidasDe(nombre, detalle) {
+  const t = plano(nombre + " " + detalle);
+  const m = t.match(/\b(\d{1,2}|una?|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:siguientes\s+|proximas\s+)?partidas?\b/) ||
+    t.match(/\bsiguientes\s+(\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/);
+  const n = m ? (NUMEROS[m[1]] || Number(m[1])) : 1;
+  return Math.max(1, Math.min(20, n || 1));
+}
+
+// Si un castigo activo se puede comprobar con las partidas de Riot: { tipo, total }; null si lo quita el admin
+const FLASH = 4; // id del hechizo Destello
+function reglaDe(a) {
+  const tipo = tipoDe(a.nombre, a.detalle);
+  const total = partidasDe(a.nombre, a.detalle);
+  if ((tipo === "campeon" || tipo === "rol") && a.resultado) return { tipo, total };
+  if (/\bsin (flash|destello)\b/.test(plano(a.nombre + " " + a.detalle))) return { tipo: "sinflash", total };
+  return null;
+}
+function cumple(regla, a, m) {
+  if (regla.tipo === "campeon") {
+    const r = a.resultado;
+    return r.id ? m.campeonId === r.id : plano(m.campeon).replace(/[^a-z]/g, "") === plano(r.nombre).replace(/[^a-z]/g, "");
+  }
+  if (regla.tipo === "rol") {
+    const pos = a.resultado.posicion || { top: "TOP", jungla: "JUNGLE", mid: "MIDDLE", adc: "BOTTOM", support: "UTILITY" }[plano(a.resultado.nombre)];
+    return Boolean(m.posicion) && m.posicion === pos;
+  }
+  if (regla.tipo === "sinflash") return Array.isArray(m.hechizos) && !m.hechizos.includes(FLASH);
+  return false;
+}
+
 const POSICIONES = "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-";
-const ROLES = [["Top", "top"], ["Jungla", "jungle"], ["Mid", "middle"], ["ADC", "bottom"], ["Support", "utility"]]
-  .map(([nombre, icono]) => ({ nombre, imagen: POSICIONES + icono + ".png" }));
+// posicion: la de Riot (teamPosition), para comprobar el castigo
+const ROLES = [["Top", "top", "TOP"], ["Jungla", "jungle", "JUNGLE"], ["Mid", "middle", "MIDDLE"], ["ADC", "bottom", "BOTTOM"], ["Support", "utility", "UTILITY"]]
+  .map(([nombre, icono, posicion]) => ({ nombre, imagen: POSICIONES + icono + ".png", posicion }));
 const RULETA_CAMPEONES = 12;
 const MAX_BORRUT = 11; // castigos de la BORRUT SHELL, más el premio
 const BORRUT_CASTIGOS = [
@@ -97,7 +141,8 @@ async function pedirCampeones() {
   };
   const version = (await get(DDRAGON + "/api/versions.json"))[0];
   const data = (await get(DDRAGON + "/cdn/" + version + "/data/es_ES/champion.json")).data;
-  return Object.values(data).map(c => ({ nombre: c.name, imagen: DDRAGON + "/cdn/" + version + "/img/champion/" + c.image.full }));
+  // id: el número de campeón de Riot (championId), para comprobar el castigo
+  return Object.values(data).map(c => ({ nombre: c.name, id: Number(c.key), imagen: DDRAGON + "/cdn/" + version + "/img/champion/" + c.image.full }));
 }
 async function listaCampeones() {
   if (campeones.lista && campeones.hasta > Date.now()) return campeones.lista;
@@ -126,6 +171,11 @@ function sortear(tipo, lista) {
   return { tipo, opciones, indice: crypto.randomInt(opciones.length), giro: crypto.randomInt(1000) / 1000 };
 }
 const resultadoDe = sorteo => (sorteo ? sorteo.opciones[sorteo.indice] : null);
+// PRZPOINTS que suma o resta un castigo por su nombre («-50» -> -50); 0 si no es de esos
+function puntosDe(nombre) {
+  const m = String(nombre || "").match(/^\s*([+-])\s*(\d{1,4})(?!\d)/);
+  return m ? (m[1] === "-" ? -1 : 1) * Number(m[2]) : 0;
+}
 // «Campeón Random: Yasuo»
 const conResultado = (nombre, r) => (r ? nombre + ": " + r.nombre : nombre);
 
@@ -233,6 +283,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   const activeOf = l => DB.serf.activos.find(a => a.lanzamiento === l.id);
   const activeView = a => ({
     id: a.id, nombre: conResultado(a.nombre, a.resultado), detalle: a.detalle,
+    auto: Boolean(reglaDe(a)), progreso: reglaDe(a) && reglaDe(a).total > 1 ? (a.hechas || 0) + "/" + reglaDe(a).total : null,
     imagen: a.resultado ? a.resultado.imagen : null, aegis: tipoDe(a.nombre) === "aegis",
     borrut: Boolean(a.lanzamiento && (DB.serf.lanzamientos.find(l => l.id === a.lanzamiento) || {}).borrut)
   });
@@ -243,7 +294,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     try { return await listaCampeones(); } catch { return null; }
   }
   function sorteoPara(castigo, lista) {
-    const tipo = tipoDe(castigo.nombre);
+    const tipo = tipoDe(castigo.nombre, castigo.detalle);
     if (tipo !== "campeon" && tipo !== "rol") return null;
     if (tipo === "campeon" && !lista) throw fail(503, "No se ha podido cargar la lista de campeones. Prueba otra vez en un momento.");
     return sortear(tipo, lista);
@@ -255,14 +306,14 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       opciones: l.opciones, indice: l.indice, giro: l.giro,
       castigo: l.castigo, audio: Boolean(l.audio), sorteo: l.sorteo || null,
       reverse: Boolean(l.rebote), rebote: Boolean(l.vueltaDe),
-      borrut: Boolean(l.borrut), premioIndice: l.borrut ? l.premioIndice : -1, puntos: l.premio || 0
+      borrut: Boolean(l.borrut), premioIndice: l.borrut ? l.premioIndice : -1, puntos: l.premio || 0, ajuste: l.ajuste || 0
     };
   }
   // En las listas, la concha devuelta se distingue: «Dos (Reverse)»
   const fromName = l => l.de.nombre + (l.vueltaDe ? " (Reverse)" : "");
   // Lo que todavía tiene que salir en un OBS: sus castigos activos sin ver y los Reverse que no ha visto nadie
   const pendingFor = (l, obs) => !seen(l, obs) && !(l.desde > Date.now()) &&
-    (activeOf(l) || ((l.rebote || l.borrut) && !Object.keys(l.vistos).length));
+    (activeOf(l) || ((l.rebote || l.borrut || l.ajuste) && !Object.keys(l.vistos).length));
   // Lo que salió en la ruleta, para las listas: «Premio legendario (+100 PRZPOINTS)»
   const resultName = l => (l.premio ? l.castigo.nombre + " (+" + l.premio + " PRZPOINTS)" : conResultado(l.castigo.nombre, resultadoDe(l.sorteo)));
 
@@ -329,7 +380,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       lanzamientos: s.lanzamientos.slice(-15).reverse().map(l => ({
         id: l.id, fecha: l.fecha, de: fromName(l), a: l.a.nombre, activo: Boolean(activeOf(l)), borrut: Boolean(l.borrut),
         // Sin destripes: el castigo no es público hasta que ha salido en algún OBS
-        castigo: (!activeOf(l) && !l.borrut) || Object.keys(l.vistos).length ? resultName(l) : null
+        castigo: (!activeOf(l) && !l.borrut && !l.ajuste) || Object.keys(l.vistos).length ? resultName(l) : null
       }))
     };
   }
@@ -355,7 +406,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
         id: l.id, fecha: l.fecha, de: fromName(l), a: l.a.nombre, borrut: Boolean(l.borrut),
         castigo: { nombre: resultName(l), detalle: l.castigo.detalle },
         audio: l.audio, activo: Boolean(activeOf(l)),
-        reactivable: Boolean(playerOf(l.a.id)) && !l.rebote && !l.premio, // un Reverse o un premio no se reactiva; no, si el jugador ya no está (o era un lanzamiento entre dúos)
+        reactivable: Boolean(playerOf(l.a.id)) && !l.rebote && !l.premio && !l.ajuste, // un Reverse o un premio no se reactiva; no, si el jugador ya no está (o era un lanzamiento entre dúos)
         vistos: Object.keys(l.vistos).length
       })),
       borrut: borrutAdmin()
@@ -434,7 +485,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       // Cuenta en la clasificación al momento: va en su historial como una entrada más (letra B en rules.js)
       l.premio = premioPuntos();
       target.partidas.push({ id: "premio-" + l.id, premio: true, win: false, fecha: Date.now(), origen: "premio" });
-    } else activate(target, l.castigo, l.id, resultadoDe(sorteo));
+    } else give(target, l, resultadoDe(sorteo));
     save();
     emit(target.id, "lanzamiento", obsEvent(l));
     return send(res, 201, { id: l.id, yo: borrutMe() });
@@ -495,14 +546,14 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     }
     jugador.shells--;
     s.lanzamientos.push(l);
-    if (!reverse) activate(target, l.castigo, l.id, resultadoDe(sorteo));
+    if (!reverse) give(target, l, resultadoDe(sorteo));
     if (vuelta) {
       l.rebote = vuelta.id;
       vuelta.vueltaDe = l.id;
       s.lanzamientos.push(vuelta);
-      activate(jugador, vuelta.castigo, vuelta.id, resultadoDe(vuelta.sorteo));
+      give(jugador, vuelta, resultadoDe(vuelta.sorteo));
       setTimeout(() => {
-        if (activeOf(vuelta)) emit(jugador.id, "lanzamiento", obsEvent(vuelta));
+        if (s.lanzamientos.includes(vuelta)) emit(jugador.id, "lanzamiento", obsEvent(vuelta));
       }, REVERSE_MS).unref();
     }
     save();
@@ -526,6 +577,14 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     };
   }
 
+  // Lo que deja el castigo de un lanzamiento: o PRZPOINTS al momento, o un castigo activo
+  function give(jugador, l, resultado) {
+    const n = puntosDe(l.castigo.nombre);
+    if (!n) return activate(jugador, l.castigo, l.id, resultado);
+    l.ajuste = n;
+    jugador.partidas.push({ id: "puntos-" + l.id, puntos: n, win: false, fecha: Date.now(), origen: "castigo" });
+  }
+
   function activate(jugador, castigo, lanzamiento, resultado) {
     DB.serf.activos.push({
       id: crypto.randomUUID(), fecha: Date.now(), jugador: jugador.id,
@@ -538,6 +597,25 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   const aegisOf = jugadorId => DB.serf.activos
     .filter(a => a.jugador === jugadorId && tipoDe(a.nombre) === "aegis")
     .sort((a, b) => a.fecha - b.fecha);
+  // Partidas nuevas de Riot de un jugador: cuentan para sus castigos que se pueden comprobar. Cada partida cuenta
+  // una vez por castigo y solo si empezó después de que le tocara. Devuelve los nombres de los que ha cumplido
+  function checkGames(jugadorId, games) {
+    const done = [];
+    const sorted = games.filter(m => m.origen === "riot").sort((a, b) => a.empezada - b.empezada);
+    for (const a of DB.serf.activos.filter(x => x.jugador === jugadorId)) {
+      const regla = reglaDe(a);
+      if (!regla) continue;
+      for (const m of sorted) {
+        if (m.empezada < a.fecha || (a.contadas || []).includes(m.id) || !cumple(regla, a, m)) continue;
+        a.contadas = (a.contadas || []).concat(m.id);
+        a.hechas = (a.hechas || 0) + 1;
+      }
+      if ((a.hechas || 0) >= regla.total) { done.push(a.nombre); deactivate(a); }
+      else if (a.hechas) sendActive(jugadorId);
+    }
+    return done;
+  }
+
   // Castigo cumplido: deja de estar activo (quien llama guarda)
   function finish(id) {
     const a = DB.serf.activos.find(x => x.id === id);
@@ -725,8 +803,14 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       const jugador = playerById(body.jugador);
       const nombre = String(body.nombre || "").trim().slice(0, 22), detalle = String(body.detalle || "").trim().slice(0, 140);
       if (!nombre) throw badRequest("El castigo necesita un nombre");
+      // «-50» y parecidos: se restan (o suman) al momento. Se deshace con «Quitar» en sus partidas
+      const n = puntosDe(nombre);
+      if (n) {
+        jugador.partidas.push({ id: "puntos-" + crypto.randomUUID(), puntos: n, win: false, fecha: Date.now(), origen: "castigo" });
+        return done();
+      }
       // Sin ruleta en OBS, pero el campeón o el rol se sortea igual
-      const sorteo = sorteoPara({ nombre }, tipoDe(nombre) === "campeon" ? await prepararSorteo() : null);
+      const sorteo = sorteoPara({ nombre, detalle }, tipoDe(nombre, detalle) === "campeon" ? await prepararSorteo() : null);
       if (s.activos.filter(a => a.jugador === jugador.id).length >= MAX_ACTIVOS) throw fail(409, "Ese jugador ya tiene " + MAX_ACTIVOS + " castigos activos. Quita alguno antes.");
       activate(jugador, { nombre, detalle }, null, resultadoDe(sorteo));
       sendActive(jugador.id);
@@ -745,7 +829,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       if (!sub && method === "PUT") {
         if (typeof body.activo !== "boolean") throw badRequest("Falta el estado");
         if (a && !body.activo) deactivate(a);
-        if (!a && body.activo && (l.rebote || l.premio)) throw badRequest("Ese lanzamiento no dejó castigo que reactivar");
+        if (!a && body.activo && (l.rebote || l.premio || l.ajuste)) throw badRequest("Ese lanzamiento no dejó castigo que reactivar");
         if (!a && body.activo) {
           const jugador = playerById(l.a.id);
           activate(jugador, l.castigo, l.id, resultadoDe(l.sorteo));
@@ -762,12 +846,11 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
           s.lanzamientos = s.lanzamientos.filter(y => y !== x);
           const autor = x.de.jugador && playerOf(x.de.jugador);
           if (autor) autor.shells = Math.min(MAX_SHELLS, autor.shells + 1);
-          if (x.borrut) {
-            // La BORRUT SHELL vuelve a estar disponible y, si dio el premio, se le quita
-            if (s.borrut.lanzamiento === x.id) s.borrut.lanzamiento = null;
-            const t = playerOf(x.a.id);
-            if (t) t.partidas = t.partidas.filter(m => m.id !== "premio-" + x.id);
-          }
+          // La BORRUT SHELL vuelve a estar disponible
+          if (x.borrut && s.borrut.lanzamiento === x.id) s.borrut.lanzamiento = null;
+          // Y se deshacen el premio o los PRZPOINTS que diera
+          const t = x.a.id && playerOf(x.a.id);
+          if (t) t.partidas = t.partidas.filter(m => m.id !== "premio-" + x.id && m.id !== "puntos-" + x.id);
           const ax = activeOf(x);
           if (ax) deactivate(ax);
           else if (x.a.id) emit(x.a.id, "cancelado", { id: x.id });
@@ -785,5 +868,5 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   }
 
   if (sync()) save();
-  return { sync, changeObsLink, handlePublic, handleAdmin, aegisOf, finish };
+  return { sync, changeObsLink, handlePublic, handleAdmin, aegisOf, finish, checkGames };
 };

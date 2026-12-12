@@ -26,14 +26,24 @@
   }
 
   // Historial: V victoria, D derrota. Con el castigo AEGIS: G victoria que da el doble, P derrota que no quita nada
-  // (ni PRZPOINTS ni cuenta para la racha que hace bajar). B: el premio de la BORRUT SHELL, que suma cfg.premio
-  // y no es una partida
-  function clean(hist) { return String(hist || "").toUpperCase().replace(/[^VDGPB]/g, ""); }
+  // (ni PRZPOINTS ni cuenta para la racha que hace bajar). B: el premio de la BORRUT SHELL, que suma cfg.premio.
+  // (-50), (+30)…: PRZPOINTS que se suman o restan de golpe (castigos como «-50»). B y los (n) no son partidas
+  function clean(hist) { return String(hist || "").toUpperCase().match(/\([+-]?\d+\)|[VDGPB]/g) || []; }
   function isWin(r) { return r === "V" || r === "G"; }
-  function isGame(r) { return r !== "B"; }
+  function isGame(r) { return r === "V" || r === "D" || r === "G" || r === "P"; }
 
   // Aplica una partida al estado { step, pts, streak }
   function apply(st, r, cfg) {
+    if (r.charAt(0) === "(") {
+      var n = parseInt(r.slice(1), 10);
+      st.pts += n;
+      while (st.step < TOP && st.pts >= cfg.porDivision) { st.pts -= cfg.porDivision; st.step++; }
+      // Si se queda por debajo de 0, baja de división (en Hierro IV se queda en 0)
+      while (st.pts < 0) {
+        if (st.step > 0) { st.step--; st.pts += cfg.porDivision; } else st.pts = 0;
+      }
+      return;
+    }
     if (isWin(r) || r === "B") {
       if (r !== "B") st.streak = 0;
       st.pts += r === "B" ? cfg.premio : cfg.victoria * (r === "G" ? 2 : 1);
@@ -61,7 +71,7 @@
       v: v, d: d, streak: streak, peak: peak,
       // Con 0 puntos y a una derrota de completar la racha: la siguiente le baja
       enRiesgo: step > 0 && pts === 0 && streak === cfg.derrotasParaBajar - 1,
-      ultimas: seq.replace(/B/g, "").slice(-5).replace(/G/g, "V").replace(/P/g, "D")
+      ultimas: seq.filter(isGame).slice(-5).join("").replace(/G/g, "V").replace(/P/g, "D")
     };
   }
 
@@ -74,7 +84,7 @@
       var before = st.step * cfg.porDivision + st.pts, prevStep = st.step;
       apply(st, seq[i], cfg);
       out.push({
-        win: isWin(seq[i]), aegis: seq[i] === "G" || seq[i] === "P", premio: seq[i] === "B",
+        win: isWin(seq[i]), aegis: seq[i] === "G" || seq[i] === "P", premio: seq[i] === "B", ajuste: seq[i].charAt(0) === "(",
         delta: (st.step * cfg.porDivision + st.pts) - before,
         sube: st.step > prevStep, baja: st.step < prevStep,
         tier: STEPS[st.step].tier, division: STEPS[st.step].division, pts: st.pts

@@ -202,6 +202,11 @@
   function playerCard(p) {
     var games = p.partidas.map(function (m) {
       var aegis = m.aegis ? (m.win ? " · AEGIS (doble)" : " · AEGIS (no resta)") : "";
+      if (m.puntos) {
+        return '<li class="game"><span class="game__res ' + (m.puntos > 0 ? "w" : "l") + '">' + (m.puntos > 0 ? "+" : "−") + "</span>" +
+          '<span class="game__date">' + esc(fmtDate.format(new Date(m.fecha))) + '</span><span class="game__origin">Castigo: ' + (m.puntos > 0 ? "+" : "") + m.puntos + " PRZPOINTS</span>" +
+          '<button type="button" class="link-btn" data-act="del-game" data-game="' + esc(m.id) + '">Quitar</button></li>';
+      }
       if (m.premio) {
         return '<li class="game"><span class="game__res w">★</span>' +
           '<span class="game__date">' + esc(fmtDate.format(new Date(m.fecha))) + '</span><span class="game__origin">Premio de la BORRUT SHELL</span>' +

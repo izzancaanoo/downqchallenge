@@ -53,7 +53,8 @@ window.AdminSerf = (function () {
         "</div>" +
         '<div class="sf__player"><b>Castigos activos</b>' +
           '<ul class="sf__active">' + (j.castigos.length ? j.castigos.map(function (c) {
-            return '<li title="' + esc(c.detalle) + '"><span>' + esc(c.nombre) + "</span>" +
+            return '<li title="' + esc(c.detalle + (c.auto ? " · Se quita solo cuando lo cumpla" : "")) + '"><span>' + esc(c.nombre) +
+              (c.auto ? ' <small class="ok">' + (c.progreso ? c.progreso + " · " : "") + "auto</small>" : "") + "</span>" +
               btn("quitar", c.id, '<span aria-label="Quitar ' + esc(c.nombre) + " a " + esc(j.nombre) + '">Quitar</span>') + "</li>";
           }).join("") : '<li class="sf__none">Sin castigos</li>') + "</ul>" +
           '<div class="sf__links">' + btn("personal", j.id, "Copiar enlace personal") + btn("enlace", j.id, "Cambiar enlace personal") + "</div>" +
