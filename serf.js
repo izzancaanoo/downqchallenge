@@ -16,6 +16,8 @@
  * - BORRUT SHELL (DB.serf.borrut): concha legendaria dorada que solo se lanza una vez en todo el torneo. La lanza
  *   alguien que no juega (Arnau 51) con su propio enlace (borrut.clave). Su ruleta tiene castigos fuertes y un
  *   premio que suma PRZPOINTS (DB.config.puntos.premio): se guarda como una «partida» con premio: true.
+ * - Clips: cuando un OBS enseña el resultado de la ruleta, avisa (POST obs/resultado) y se llama a onResultado
+ *   una sola vez por lanzamiento; server.js se lo pasa a DownQClipper, que clipea el directo de quien la recibe.
  * - Castigos de PRZPOINTS: si el nombre empieza por un número con signo («-50», «+30 PRZPOINTS»), se suman o
  *   restan al momento en vez de quedar activo. Se guardan como una «partida» con puntos: n (ver rules.js).
  * - Castigos que se quitan solos (reglaDe): con las partidas que encuentra Riot se comprueba si se han cumplido
@@ -179,7 +181,7 @@ function puntosDe(nombre) {
 // «Campeón Random: Yasuo»
 const conResultado = (nombre, r) => (r ? nombre + ": " + r.nombre : nombre);
 
-module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badRequest, audioDir }) {
+module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badRequest, audioDir, onResultado = () => {} }) {
   const fail = (status, msg) => Object.assign(new Error(msg), { status });
   const newKey = () => crypto.randomBytes(24).toString("base64url");
 
@@ -701,6 +703,28 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
         save();
       }
       sendActive(jugador.id);
+      return send(res, 200, { ok: true });
+    }
+
+    // El OBS acaba de enseñar el resultado de la ruleta: momento de clipear el directo (una vez por lanzamiento)
+    if (route === "POST obs/resultado") {
+      const body = await readBody(req);
+      const jugador = requireObs(body.k);
+      const l = throwById(body.id);
+      if (l.a.id !== jugador.id) throw fail(403, "Sin permiso");
+      if (!l.clip) {
+        l.clip = Date.now();
+        save();
+        const r = resultadoDe(l.sorteo);
+        try {
+          onResultado({
+            id: l.id, twitch: jugador.twitch || null, a: l.a.nombre, de: l.de.nombre,
+            castigo: l.castigo.nombre, resultado: r ? r.nombre : undefined,
+            borrut: Boolean(l.borrut), premio: l.premio || 0, ajuste: l.ajuste || 0,
+            reverse: Boolean(l.rebote), rebote: Boolean(l.vueltaDe)
+          });
+        } catch (e) { console.error("Aviso de clip: " + e.message); }
+      }
       return send(res, 200, { ok: true });
     }
 

@@ -161,7 +161,9 @@ const save = () => saveData(DB);
 // SERF SHELLS: saldo, enlaces secretos, lanzamientos y avisos en directo para OBS
 const serf = createSerf({
   DB, save, send, readBody, isAdmin, badRequest,
-  audioDir: path.join(DATA_DIR, "audios")
+  audioDir: path.join(DATA_DIR, "audios"),
+  // El OBS ha enseñado el resultado de una concha: DownQClipper clipea el directo de quien la recibe
+  onResultado: concha => clipper.avisarConcha(concha)
 });
 
 // Directos de Twitch de los inscritos (se consulta cada minuto)

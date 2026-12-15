@@ -202,6 +202,32 @@ module.exports = function createClipper({ dataDir, getPlayers }) {
     return [200, { ok: true }];
   }
 
+  /* ---------- Aviso de SERF SHELLS al bot ---------- */
+
+  // El OBS de un jugador acaba de enseñar el resultado de una concha: el bot clipea su directo.
+  // Firmado igual que su webhook y con el mismo secreto. Solo dos intentos rápidos: un clip pedido tarde
+  // ya no tendría la ruleta (Twitch graba lo que acaba de pasar)
+  async function avisarConcha(concha) {
+    if (!BASE || URL_MAL || SECRET.length < 32 || !concha.twitch || !LOGIN.test(concha.twitch.toLowerCase())) return;
+    const raw = JSON.stringify(concha);
+    for (let intento = 1; intento <= 2; intento++) {
+      try {
+        const ts = String(Math.floor(Date.now() / 1000));
+        const sig = "sha256=" + crypto.createHmac("sha256", SECRET).update(ts + "." + raw).digest("hex");
+        const r = await fetch(BASE + "/api/shells", {
+          method: "POST", body: raw, signal: AbortSignal.timeout(5e3),
+          headers: { "Content-Type": "application/json", "X-DownQ-Timestamp": ts, "X-DownQ-Signature": sig }
+        });
+        if (r.ok) { console.log("DownQClipper: concha " + concha.id + " · " + concha.twitch + " · " + ((await r.json()).status || r.status)); return; }
+        if (r.status < 500) { console.error("DownQClipper rechazó el aviso de concha: " + r.status); return; }
+        throw new Error("respondió " + r.status);
+      } catch (e) {
+        if (intento === 2) console.error("DownQClipper: no se pudo avisar de la concha (" + (e.name === "TimeoutError" ? "no contesta" : e.message) + ")");
+        else await new Promise(r => setTimeout(r, 1500));
+      }
+    }
+  }
+
   /* ---------- Lo que ven la web y el panel ---------- */
 
   // Une cada clip con su jugador del torneo (por el canal de Twitch) para enseñar su nombre de torneo
@@ -220,6 +246,7 @@ module.exports = function createClipper({ dataDir, getPlayers }) {
 
   return {
     start, refresh, handleWebhook, publicClips,
+    avisarConcha: concha => { avisarConcha(concha).catch(() => {}); },
     // Si el bot está activo en ese canal y el enlace para que el streamer lo active (OAuth de Twitch en el bot)
     channelView(login) {
       if (!BASE || !login) return null;

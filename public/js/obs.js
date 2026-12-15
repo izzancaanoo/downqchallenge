@@ -63,6 +63,13 @@
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k: KEY, o: OBS, id: id })
     });
   }
+  // Avisa de que acaba de salir el resultado de la ruleta: la web pide el clip del directo (una vez, sin insistir)
+  function resultado(ev) {
+    if (DEMO || ev.prueba) return;
+    fetch("api/serf/obs/resultado", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k: KEY, o: OBS, id: ev.id })
+    }).catch(function () {});
+  }
   // Confirma que se ha enseñado entero; si falla la red, insiste
   function ack(id) {
     post(id).then(function (r) { if (r.status >= 500) throw new Error(); })
@@ -689,6 +696,7 @@
       if (premio) setTimeout(function () { if (!run.cancelled) { confetti.burst(160); confetti.rain(4000, 5); } }, 6000);
     } else sound.win();
     var s = ev.sorteo;
+    if (!s) resultado(ev); // con segunda ruleta, el clip espera a que salga el campeón o el rol
     if (ev.reverse) {
       // Como la carta del UNO: no hay castigo y la concha vuelve a quien la lanzó
       $("prizeWho").textContent = ev.a + " se libra";
@@ -726,6 +734,7 @@
       if (won.imagen) $("pickImg").src = won.imagen;
       $("pick").hidden = false;
       sound.win();
+      resultado(ev);
       await wait(9000, run);
     }
     if (B) { music.stop(2.5); $("cine").classList.remove("is-on"); $("rays").classList.remove("is-on"); confetti.stopEmbers(); }

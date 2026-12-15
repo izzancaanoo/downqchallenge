@@ -81,6 +81,10 @@ El vídeo no se descarga: se ve con el reproductor oficial de Twitch, que solo f
   hace que salgan (o desaparezcan, si los rechazas en el panel del bot) al momento. Se guardan en `data/clips.json`.
 - En el panel de admin, «Clips automáticos» dice si el bot contesta, y en cada jugador con canal sale si tiene el bot
   activo y el botón «Copiar enlace de alta»: el jugador lo abre con su cuenta de Twitch y autoriza al bot.
+- **SERF SHELLS y BORRUT SHELL**: cuando el OBS de un jugador enseña el resultado de la ruleta (o el campeón/rol de la
+  segunda ruleta), la web avisa al bot (`POST {CLIPPER_URL}/api/shells`, firmado con `CLIPPER_WEBHOOK_SECRET`) y este
+  clipea el directo de quien la recibe. Un clip por lanzamiento aunque tenga varios OBS; las pruebas no se clipean.
+  Hace falta que el jugador tenga su canal de Twitch puesto y el bot activo en él.
 - El código está en `clipper.js`, y la portada en `public/js/clips.js`.
 
 ## Publicarla en Railway
