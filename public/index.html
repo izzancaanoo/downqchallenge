@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>DownQChallenge</title>
-  <meta name="description" content="Torneo de clasificatoria en solitario: todos empiezan en Hierro IV, +30 PRZPOINTS por victoria y -10 por derrota. Gana quien acabe más alto.">
+  <meta name="description" content="Torneo de clasificatoria en solitario: todos empiezan en Hierro IV, +30 PRZPOINTS por victoria y -10 por derrota (+70 y 0 en las 5 primeras, las placements). Gana quien acabe más alto.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
@@ -153,6 +153,7 @@
     </a>
     <nav class="nav__links" aria-label="Secciones">
       <a href="#ranking">Ranking</a>
+      <a href="#clips">Clips</a>
       <a href="#cliente">Cliente</a>
       <a class="nav__players" href="jugadores.html">Jugadores</a>
       <a class="nav__shells" href="serf-shells.html">Serf Shells</a>
@@ -198,7 +199,7 @@
         <span class="hero__sub">Challenge</span>
       </h1>
       <p class="hero__motto">Sube<i aria-hidden="true"></i>Resiste<i aria-hidden="true"></i>Corona la escalera</p>
-      <p class="hero__lead" id="heroLead">Durante el reto, cada jugador sube por su cuenta con sus clasificatorias. Todos empiezan en Hierro IV: cada victoria suma +30 PRZPOINTS y cada derrota resta 10. Cuando el reloj llegue a cero, quien esté más alto se lleva el título.</p>
+      <p class="hero__lead" id="heroLead">Durante el reto, cada jugador sube por su cuenta con sus clasificatorias. Todos empiezan en Hierro IV: cada victoria suma +30 PRZPOINTS y cada derrota resta 10, pero las 5 primeras partidas son placements: +70 por victoria y la derrota no quita nada. Cuando el reloj llegue a cero, quien esté más alto se lleva el título.</p>
 
       <aside class="clock" aria-labelledby="clockLabel">
         <p class="clock__label" id="clockLabel">El reto empieza en</p>
@@ -301,6 +302,31 @@
     </div>
   </section>
 
+  <section class="section clips" id="clips" aria-labelledby="clipsTitle">
+    <div class="wrap">
+      <div class="section__head">
+        <div>
+          <p class="eyebrow">Lo mejor del reto</p>
+          <h2 id="clipsTitle">Clips</h2>
+        </div>
+        <div class="clips__tools" id="clipsTools" hidden>
+          <div class="clips__tabs" role="group" aria-label="Orden de los clips">
+            <button type="button" class="clips__tab" data-orden="recientes" aria-pressed="true">Recientes</button>
+            <button type="button" class="clips__tab" data-orden="top" aria-pressed="false">Mejores</button>
+          </div>
+          <label class="search clips__filter">
+            <span class="sr-only">Jugador</span>
+            <select id="clipsPlayer"><option value="">Todos los jugadores</option></select>
+          </label>
+        </div>
+      </div>
+      <p class="clips__lead">Los saca solo <b>DownQClipper</b>, nuestro bot de Twitch: cuando el chat de un jugador explota en directo, crea el clip al momento.</p>
+      <div class="clips__grid" id="clipsGrid"></div>
+      <div class="clips__more"><button type="button" class="btn btn--ghost btn--sm" id="clipsMore" hidden>Ver más clips</button></div>
+      <p class="clips__empty" id="clipsEmpty" hidden>Todavía no hay clips. Aquí irán las mejores jugadas (y los peores fails) del torneo.</p>
+    </div>
+  </section>
+
   <section class="section client" id="cliente" aria-labelledby="clientTitle">
     <div class="wrap">
       <div class="client__card">
@@ -345,6 +371,7 @@
 <script src="js/main.js"></script>
 <script src="js/descargar-app.js"></script>
 <script src="js/cliente.js"></script>
+<script src="js/clips.js"></script>
 <script src="js/nav.js"></script>
 </body>
 </html>

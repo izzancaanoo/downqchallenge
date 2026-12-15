@@ -972,3 +972,69 @@ body.revealed .ladder tbody tr { animation: row-in 0.6s calc(0.4s + var(--i) * 6
   .client__art svg { max-width: 130px; }
   .client__features { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Apartado «Clips» (los crea el bot DownQClipper; js/clips.js) */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.clips { padding-top: 0; }
+.clips__lead { margin-top: 12px; max-width: 64ch; color: var(--muted); font-size: 0.95rem; }
+.clips__lead b { color: var(--gold); font-weight: 600; }
+.clips__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.clips__tabs { display: inline-flex; padding: 4px; gap: 4px; border-radius: 10px; background: var(--ink-2); border: 1px solid var(--line-soft); }
+.clips__tab {
+  padding: 9px 14px; border: 0; border-radius: 7px; cursor: pointer;
+  background: transparent; color: var(--muted);
+  font: 700 0.74rem/1 var(--ui); letter-spacing: 0.14em; text-transform: uppercase;
+  transition: color .2s, background-color .2s;
+}
+.clips__tab:hover { color: var(--text); }
+.clips__tab[aria-pressed="true"] { background: rgba(226, 182, 92, 0.14); color: var(--gold-hi); }
+.clips__tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.clips__filter { width: auto; }
+.clips__filter select {
+  background: transparent; border: 0; outline: 0; color: var(--text);
+  font: 500 0.95rem/1 var(--body); cursor: pointer; max-width: 220px;
+}
+.clips__filter option { background: var(--ink-2); }
+
+.clips__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 22px; margin-top: 28px; }
+.clips__grid:empty { display: none; }
+.clip { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.clip__media {
+  position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden;
+  background: var(--ink-3); border: 1px solid var(--line);
+}
+.clip__media iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.clip__play {
+  position: absolute; inset: 0; width: 100%; padding: 0; border: 0; cursor: pointer;
+  background: var(--ink-3) center / cover no-repeat; color: #fff;
+}
+.clip__play::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(7, 10, 18, 0.85)); }
+.clip__play-icon {
+  position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: rgba(7, 10, 18, 0.55); border: 1px solid rgba(255, 226, 163, 0.6);
+  backdrop-filter: blur(4px); transition: transform .2s, background-color .2s;
+}
+.clip__play-icon svg { width: 22px; height: 22px; margin-left: 3px; fill: var(--gold-hi); }
+.clip__play:hover .clip__play-icon, .clip__play:focus-visible .clip__play-icon { transform: scale(1.08); background: rgba(226, 182, 92, 0.3); }
+.clip__play:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.clip__badge {
+  position: absolute; bottom: 10px; padding: 4px 8px; border-radius: 6px;
+  font: 700 0.72rem/1 var(--ui); letter-spacing: 0.08em; background: rgba(7, 10, 18, 0.75);
+}
+.clip__badge--score { left: 10px; color: var(--gold-hi); border: 1px solid rgba(226, 182, 92, 0.45); }
+.clip__badge--time { right: 10px; color: var(--text); }
+.clip__body { display: flex; gap: 12px; min-width: 0; }
+.clip__avatar { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--ink-3); }
+.clip__text { min-width: 0; }
+.clip__title { font: 700 1rem/1.25 var(--ui); color: var(--text); overflow-wrap: anywhere; }
+.clip__meta { margin-top: 3px; font-size: 0.85rem; color: var(--muted); }
+.clip__meta a { color: var(--gold); text-decoration: none; }
+.clip__meta a:hover { text-decoration: underline; }
+.clips__more { display: flex; justify-content: center; margin-top: 26px; }
+.clips__more:has(> [hidden]) { display: none; }
+.clips__empty {
+  margin-top: 28px; padding: 36px 24px; text-align: center; color: var(--muted);
+  border: 1px dashed var(--line); border-radius: var(--radius); background: var(--ink-2);
+}
+@media (prefers-reduced-motion: reduce) { .clip__play-icon { transition: none; } }

@@ -19,6 +19,7 @@ const crypto = require("node:crypto");
 const Rules = require("./public/js/rules.js");
 const createSerf = require("./serf.js");
 const createTwitch = require("./twitch.js");
+const createClipper = require("./clipper.js");
 
 const ROOT = __dirname;
 const WEB = path.join(ROOT, "public");
@@ -165,6 +166,11 @@ const serf = createSerf({
 
 // Directos de Twitch de los inscritos (se consulta cada minuto)
 const twitch = createTwitch({ dataDir: DATA_DIR, getLogins: () => DB.jugadores.map(j => j.twitch) });
+// Clips automáticos del bot DownQClipper (ver clipper.js)
+const clipper = createClipper({
+  dataDir: DATA_DIR,
+  getPlayers: () => DB.jugadores.map(j => ({ twitch: j.twitch, nombre: displayName(j), riotId: j.riotId }))
+});
 
 // Lo que se enseña del directo de un jugador: null si no tiene canal
 function streamView(j) {
@@ -187,7 +193,12 @@ const legacyHistory = hist => {
   const cfg = Rules.config(DB.config.puntos);
   // Los (n) positivos, como victorias; los negativos no se pueden escribir con V y D: no aparecen
   const wins = n => "V".repeat(Math.max(0, Math.round(n / cfg.victoria)));
-  return hist.replace(/G/g, "VV").replace(/P/g, "").replace(/B/g, wins(cfg.premio)).replace(/\(([+-]?\d+)\)/g, (m, n) => wins(Number(n)));
+  // Las placements: la victoria, como las victorias que más se le acercan; la derrota no aparece
+  let played = 0;
+  return hist.replace(/\([+-]?\d+\)|[VDGPB]/g, r => {
+    if (/^[VDGP]$/.test(r) && played++ < cfg.placements) return r === "V" || r === "G" ? wins(cfg.victoriaPlacement * (r === "G" ? 2 : 1)) : "";
+    return r === "G" ? "VV" : r === "P" ? "" : r === "B" ? wins(cfg.premio) : r.charAt(0) === "(" ? wins(Number(r.slice(1, -1))) : r;
+  });
 };
 
 function ranked() {
@@ -240,6 +251,7 @@ function adminView() {
     riotConfigurado: Boolean(RIOT_KEY),
     clave: keyInfo(),
     twitch: twitch.adminView(),
+    clipper: clipper.adminView(),
     riotClave: keyState,
     region: RIOT_REGION,
     cadaMinutos: SYNC_MINUTES,
@@ -256,6 +268,7 @@ function adminView() {
         apodo: j.nombre || "",
         riotId: j.riotId,
         twitch: streamView(j),
+        clipper: clipper.channelView(j.twitch),
         vinculado: Boolean(j.puuid),
         rango: t.division ? t.tier + " " + t.division : t.tier,
         tier: t.tier,
@@ -596,7 +609,7 @@ function summarizeMatch(m, puuid, deltas, inscritos) {
       kills: tm.objectives.champion.kills, torres: tm.objectives.tower.kills,
       dragones: tm.objectives.dragon.kills, barones: tm.objectives.baron.kills
     })),
-    torneo: t ? { delta: t.delta, sube: t.sube, baja: t.baja, tier: t.tier, division: t.division, pts: t.pts, aegis: t.aegis } : null
+    torneo: t ? { delta: t.delta, sube: t.sube, baja: t.baja, tier: t.tier, division: t.division, pts: t.pts, aegis: t.aegis, placement: t.placement } : null
   };
 }
 
@@ -901,6 +914,12 @@ async function handleApi(req, res, pathname) {
   if (pathname === "/api/torneo" && method === "GET") return send(res, 200, publicView());
   if (pathname.startsWith("/api/serf/")) return serf.handlePublic(req, res, pathname);
 
+  if (pathname === "/api/clips" && method === "GET") return send(res, 200, { clips: clipper.publicClips() }, { "Cache-Control": "public, max-age=15" });
+  if (pathname === "/api/webhooks/downqclipper" && method === "POST") {
+    const [status, body] = await clipper.handleWebhook(req);
+    return send(res, status, body);
+  }
+
   if (pathname === "/api/cliente" && method === "GET") {
     try { return send(res, 200, await latestClient()); }
     catch { return send(res, 502, { error: "No se pudo consultar la última versión", releases: CLIENT_RELEASES }); }
@@ -997,6 +1016,11 @@ async function handleApi(req, res, pathname) {
   if (parts[0] === "twitch" && method === "PUT") {
     const body = await readBody(req);
     await twitch.setCreds(body.clientId, body.clientSecret);
+    return send(res, 200, { estado: adminView() });
+  }
+
+  if (parts[0] === "clipper" && method === "POST") {
+    await clipper.refresh();
     return send(res, 200, { estado: adminView() });
   }
 
@@ -1135,6 +1159,7 @@ process.on("SIGTERM", () => process.exit(0));
 
 server.listen(PORT, HOST, () => {
   twitch.start();
+  clipper.start();
   if (SIN_VOLUMEN) console.warn("AVISO: este servicio de Railway no tiene volumen. Los datos se BORRARÁN en la próxima actualización.");
   console.log("DownQChallenge en http://" + (HOST === "0.0.0.0" ? "localhost" : HOST) + ":" + PORT);
   console.log("Panel de admin:   http://" + (HOST === "0.0.0.0" ? "localhost" : HOST) + ":" + PORT + "/admin.html");

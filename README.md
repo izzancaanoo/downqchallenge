@@ -67,6 +67,20 @@ Un jugador le lanza una concha a otro: le sale en OBS con un mensaje de voz opci
 - Para que lo usen los demás, la web tiene que estar en internet **con HTTPS**: sin él no se puede grabar con el micrófono.
   Si hay un proxy delante, tiene que permitir conexiones largas (SSE) y peticiones de 1 MB.
 
+## Clips de DownQClipper
+El bot de Twitch **DownQClipper** (carpeta `../DownQClipper`) crea un clip cuando el chat de un jugador explota en directo.
+La web los enseña en el apartado «Clips» de la portada: recientes o mejores (por la puntuación del bot), con filtro por jugador.
+El vídeo no se descarga: se ve con el reproductor oficial de Twitch, que solo funciona con HTTPS (o en `localhost`).
+- **En la web** (`.env` o variables de Railway): `CLIPPER_URL=https://clipper.downqchallenge.com` y
+  `CLIPPER_WEBHOOK_SECRET` (genera uno con `openssl rand -hex 32`). Opcional: `CLIPPER_TORNEO` con el slug de la edición.
+- **En el bot** (`.env` de DownQClipper): `WEB_WEBHOOK_URL=https://<dominio de la web>/api/webhooks/downqclipper`,
+  `WEB_WEBHOOK_SECRET` con el mismo valor, y el dominio de la web en `EMBED_PARENTS` y `CORS_ORIGINS`.
+- Cada 5 minutos la web pide al bot todos los clips publicados, así que funciona aunque el webhook falle; el webhook
+  hace que salgan (o desaparezcan, si los rechazas en el panel del bot) al momento. Se guardan en `data/clips.json`.
+- En el panel de admin, «Clips automáticos» dice si el bot contesta, y en cada jugador con canal sale si tiene el bot
+  activo y el botón «Copiar enlace de alta»: el jugador lo abre con su cuenta de Twitch y autoriza al bot.
+- El código está en `clipper.js`, y la portada en `public/js/clips.js`.
+
 ## Publicarla en Railway
 Netlify solo sirve para páginas estáticas y funciones cortas, así que no puede ejecutar `server.js`. En Railway funciona todo:
 1. **New Project** → elige este repositorio de GitHub. Railway lo arranca con `npm start`.

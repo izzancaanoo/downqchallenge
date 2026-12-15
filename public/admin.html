@@ -99,6 +99,16 @@
       <p class="hint">Sirve para saber quién está en directo y enseñarlo en la clasificación. Crea una aplicación gratis en <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener">dev.twitch.tv/console/apps</a> (como URL de redirección pon <code>http://localhost</code> y como tipo de cliente, «Confidencial»), y copia aquí su Client ID y un Client Secret nuevo. No caducan. Después, pon el canal de cada jugador en su tarjeta.</p>
     </form>
 
+    <!-- DownQClipper -->
+    <section class="card apikey" id="clipperCard" aria-labelledby="clipperTitle">
+      <h2 id="clipperTitle">Clips automáticos (DownQClipper)</h2>
+      <p class="status__line" id="clipperStatus"></p>
+      <div class="apikey__row">
+        <button class="btn btn--ghost btn--sm" type="button" id="clipperBtn">Traer clips ahora</button>
+      </div>
+      <p class="hint">El bot DownQClipper crea los clips en Twitch cuando el chat de un jugador explota, y la web los enseña en el apartado «Clips» de la portada. Se configura en <code>.env</code>: <code>CLIPPER_URL</code> (la dirección del bot) y <code>CLIPPER_WEBHOOK_SECRET</code> (el mismo valor que <code>WEB_WEBHOOK_SECRET</code> en el bot, para que avise al momento). Sin el secreto también funciona: la web le pide los clips cada 5 minutos. Cada jugador con canal tiene en su tarjeta el enlace para activar el bot: se lo pasas y lo abre con su cuenta de Twitch.</p>
+    </section>
+
     <!-- Fechas -->
     <form class="card dates" id="datesForm" aria-labelledby="datesTitle">
       <h2 id="datesTitle">Fechas del reto</h2>

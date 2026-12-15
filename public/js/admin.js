@@ -100,6 +100,7 @@
           : '<b>Comprobando la clave de Riot…</b>' + every;
     renderKey(s.clave);
     renderTwitch(s.twitch);
+    renderClipper(s.clipper);
     $("syncStatus").textContent = s.sincronizando ? "Buscando partidas ahora mismo…"
       : s.sincronizado ? "Última búsqueda: " + fmtDate.format(new Date(s.sincronizado)) : "Todavía no se ha buscado ninguna partida.";
     $("syncError").hidden = !s.ultimoError;
@@ -186,6 +187,43 @@
       .finally(function () { busy(btn, false); });
   });
 
+  /* ---------- DownQClipper ---------- */
+
+  function renderClipper(c) {
+    var st = $("clipperStatus");
+    $("clipperBtn").disabled = !c.configurado;
+    if (!c.configurado) { st.innerHTML = '<b class="bad">Sin conectar.</b> Pon <code>CLIPPER_URL</code> en <code>.env</code> y reinicia el servidor.'; return; }
+    var when = c.sincronizado ? "última consulta " + fmtDate.format(new Date(c.sincronizado)) : "todavía sin consultar";
+    var info = " · " + c.clips + (c.clips === 1 ? " clip" : " clips") + " · " + c.canalesActivos + (c.canalesActivos === 1 ? " canal activo" : " canales activos") +
+      " · " + when + (c.webhook ? " · webhook activo" + (c.ultimoWebhook ? " (último aviso " + fmtDate.format(new Date(c.ultimoWebhook)) + ")" : "") : " · sin webhook") +
+      (c.torneo ? " · edición " + esc(c.torneo) : "");
+    st.innerHTML = c.estado === "error"
+      ? '<b class="bad">No se pudo consultar el bot.</b> ' + esc(c.ultimoError || "") + esc(info)
+      : '<b class="' + (c.estado === "ok" ? "ok" : "") + '">' + (c.estado === "ok" ? "Conectado" : "Comprobando…") + "</b> · " + esc(c.url) + esc(info);
+  }
+
+  $("clipperBtn").addEventListener("click", function () {
+    var btn = $("clipperBtn");
+    busy(btn, true, "Consultando el bot…");
+    api("POST", "api/admin/clipper")
+      .then(function (r) {
+        render(r.estado);
+        if (r.estado.clipper.estado === "error") toast(r.estado.clipper.ultimoError || "No se pudo consultar el bot", true);
+        else toast("Clips al día");
+      })
+      .catch(function (err) { if (err.status === 401) show("login"); else toast(err.message, true); })
+      .finally(function () { busy(btn, false); });
+  });
+
+  function clipperBadge(p) {
+    if (!p.clipper) return "";
+    var c = p.clipper;
+    var badge = c.activo
+      ? '<span class="link-badge ok" title="DownQClipper está activo en su canal">Clipper activo</span>'
+      : '<span class="link-badge" title="' + (c.dadoDeAlta ? "Desactivado en el panel del bot" : "Todavía no ha activado el bot") + '">Sin clipper</span>';
+    return " " + badge + ' <button type="button" class="link-btn" data-act="copy-alta" data-url="' + esc(c.alta) + '" title="El jugador lo abre con su cuenta de Twitch y autoriza al bot">Copiar enlace de alta</button>';
+  }
+
   function twitchBadge(p) {
     if (!p.twitch) return "";
     return p.twitch.directo
@@ -234,7 +272,7 @@
       '<form class="pair__form" data-act="save">' +
         '<label class="field"><span>Nombre en el torneo</span><input name="nombre" maxlength="24" autocomplete="off" placeholder="' + esc(p.riotId.slice(0, p.riotId.lastIndexOf("#"))) + '" value="' + esc(p.apodo) + '"></label>' +
         '<label class="field"><span>Riot ID ' + linkBadge(p) + '</span><input name="riotId" required spellcheck="false" autocomplete="off" value="' + esc(p.riotId) + '"></label>' +
-        '<label class="field"><span>Canal de Twitch' + twitchBadge(p) + '</span><input name="twitch" spellcheck="false" autocomplete="off" placeholder="Sin canal" value="' + esc(p.twitch ? p.twitch.canal : "") + '"></label>' +
+        '<label class="field"><span>Canal de Twitch' + twitchBadge(p) + clipperBadge(p) + '</span><input name="twitch" spellcheck="false" autocomplete="off" placeholder="Sin canal" value="' + esc(p.twitch ? p.twitch.canal : "") + '"></label>' +
         '<div class="pair-form__actions">' +
           '<button class="btn btn--ghost btn--sm" type="submit">Guardar cambios</button>' +
           '<button class="btn btn--danger btn--sm" type="button" data-act="del-player">Borrar jugador</button>' +
@@ -321,6 +359,11 @@
   players.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-act]");
     if (!btn || btn.tagName === "FORM") return;
+    if (btn.dataset.act === "copy-alta") {
+      e.preventDefault(); // está dentro de la etiqueta del campo: que no salte al cuadro de texto
+      window.Serf.copy(btn.dataset.url).then(function () { toast("Enlace copiado. Pásaselo al jugador: lo abre con su cuenta de Twitch"); }, function () { toast(btn.dataset.url, true); });
+      return;
+    }
     var card = btn.closest(".pair"), id = card.dataset.id;
     var p = state.jugadores.filter(function (x) { return x.id === id; })[0];
     var base = "api/admin/jugadores/" + encodeURIComponent(id);

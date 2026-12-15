@@ -9,7 +9,9 @@
   var TIERS = ["Hierro", "Bronce", "Plata", "Oro", "Platino", "Esmeralda", "Diamante", "Maestro", "Gran Maestro", "Aspirante"];
   var APEX = TIERS.indexOf("Maestro");
   // premio: PRZPOINTS del premio de la BORRUT SHELL
-  var DEFAULTS = { victoria: 30, derrota: -10, porDivision: 100, derrotasParaBajar: 3, alBajar: 70, premio: 100 };
+  // placements: las primeras partidas del torneo, como las de colocación del LoL: cada victoria da
+  // victoriaPlacement y las derrotas no quitan nada (ni cuentan para la racha que hace bajar)
+  var DEFAULTS = { victoria: 30, derrota: -10, porDivision: 100, derrotasParaBajar: 3, alBajar: 70, premio: 100, placements: 5, victoriaPlacement: 70 };
 
   // Escalera completa: Hierro IV ... Diamante I, Maestro, Gran Maestro, Aspirante
   var STEPS = [];
@@ -32,8 +34,15 @@
   function isWin(r) { return r === "V" || r === "G"; }
   function isGame(r) { return r === "V" || r === "D" || r === "G" || r === "P"; }
 
-  // Aplica una partida al estado { step, pts, streak }
+  // Aplica una partida al estado { step, pts, streak, games }
   function apply(st, r, cfg) {
+    if (isGame(r) && st.games++ < cfg.placements) {
+      if (isWin(r)) {
+        st.pts += cfg.victoriaPlacement * (r === "G" ? 2 : 1);
+        while (st.step < TOP && st.pts >= cfg.porDivision) { st.pts -= cfg.porDivision; st.step++; }
+      }
+      return;
+    }
     if (r.charAt(0) === "(") {
       var n = parseInt(r.slice(1), 10);
       st.pts += n;
@@ -59,7 +68,7 @@
   function simulate(hist, c) {
     var cfg = config(c);
     var seq = clean(hist);
-    var st = { step: 0, pts: 0, streak: 0 }, v = 0, d = 0, peak = 0;
+    var st = { step: 0, pts: 0, streak: 0, games: 0 }, v = 0, d = 0, peak = 0;
     for (var i = 0; i < seq.length; i++) {
       if (isWin(seq[i])) v++; else if (isGame(seq[i])) d++;
       apply(st, seq[i], cfg);
@@ -70,6 +79,7 @@
       step: step, tier: STEPS[step].tier, division: STEPS[step].division, pts: pts,
       v: v, d: d, streak: streak, peak: peak,
       // Con 0 puntos y a una derrota de completar la racha: la siguiente le baja
+      placementsRestantes: Math.max(0, cfg.placements - st.games),
       enRiesgo: step > 0 && pts === 0 && streak === cfg.derrotasParaBajar - 1,
       ultimas: seq.filter(isGame).slice(-5).join("").replace(/G/g, "V").replace(/P/g, "D")
     };
@@ -79,12 +89,12 @@
   function timeline(hist, c) {
     var cfg = config(c);
     var seq = clean(hist);
-    var st = { step: 0, pts: 0, streak: 0 }, out = [];
+    var st = { step: 0, pts: 0, streak: 0, games: 0 }, out = [];
     for (var i = 0; i < seq.length; i++) {
-      var before = st.step * cfg.porDivision + st.pts, prevStep = st.step;
+      var before = st.step * cfg.porDivision + st.pts, prevStep = st.step, placement = isGame(seq[i]) && st.games < cfg.placements;
       apply(st, seq[i], cfg);
       out.push({
-        win: isWin(seq[i]), aegis: seq[i] === "G" || seq[i] === "P", premio: seq[i] === "B", ajuste: seq[i].charAt(0) === "(",
+        win: isWin(seq[i]), aegis: seq[i] === "G" || seq[i] === "P", premio: seq[i] === "B", placement: placement, ajuste: seq[i].charAt(0) === "(",
         delta: (st.step * cfg.porDivision + st.pts) - before,
         sube: st.step > prevStep, baja: st.step < prevStep,
         tier: STEPS[st.step].tier, division: STEPS[st.step].division, pts: st.pts

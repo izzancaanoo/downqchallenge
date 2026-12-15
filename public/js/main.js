@@ -152,7 +152,7 @@
   document.getElementById("statDays").textContent = totalDays + " días";
   document.getElementById("statLeader").textContent = leader ? leader.nombre : "-";
   document.getElementById("statGames").textContent = teams.reduce(function (s, t) { return s + games(t); }, 0).toLocaleString("es-ES");
-  document.getElementById("heroLead").textContent = "Durante " + totalDays + " días, cada jugador sube por su cuenta con sus clasificatorias, empezando desde Hierro IV. Cada victoria suma +" + CFG.victoria + " PRZPOINTS y cada derrota resta " + Math.abs(CFG.derrota) + ". Cuando el reloj llegue a cero, quien esté más alto se lleva el título.";
+  document.getElementById("heroLead").textContent = "Durante " + totalDays + " días, cada jugador sube por su cuenta con sus clasificatorias, empezando desde Hierro IV. Cada victoria suma +" + CFG.victoria + " PRZPOINTS y cada derrota resta " + Math.abs(CFG.derrota) + ", pero las " + CFG.placements + " primeras partidas son placements: +" + CFG.victoriaPlacement + " por victoria y la derrota no quita nada. Cuando el reloj llegue a cero, quien esté más alto se lleva el título.";
 
 
   var fmt = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
@@ -204,6 +204,7 @@
     "Del " + dayFmt.format(start) + " al " + dayFmt.format(end),
     "Victoria +" + CFG.victoria + " PRZPOINTS",
     "Derrota " + CFG.derrota + " PRZPOINTS",
+    "Placements: " + CFG.placements + " primeras partidas, +" + CFG.victoriaPlacement + " por victoria y 0 por derrota",
     teams.length + (teams.length === 1 ? " aspirante al trono" : " aspirantes al trono"),
     "Edición II",
     "Campeón de la edición I: giiliaras",
