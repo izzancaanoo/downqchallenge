@@ -914,6 +914,14 @@ async function handleApi(req, res, pathname) {
   if (pathname === "/api/torneo" && method === "GET") return send(res, 200, publicView());
   if (pathname.startsWith("/api/serf/")) return serf.handlePublic(req, res, pathname);
 
+  // El bot DownQClipper pregunta de quién es la clave con la que el DownQ Client le avisa de una jugada
+  // (la clave personal de SERF SHELLS, que el cliente ya tiene). Solo responde con el nombre y el canal
+  if (pathname === "/api/clipper/jugador" && method === "GET") {
+    const clave = (req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
+    const j = clave.length >= 32 ? DB.jugadores.find(x => x.claveJugador === clave) : null;
+    if (!j) return send(res, 401, { error: "Clave no válida" });
+    return send(res, 200, { nombre: displayName(j), twitch: j.twitch || null });
+  }
   if (pathname === "/api/clips" && method === "GET") return send(res, 200, { clips: clipper.publicClips() }, { "Cache-Control": "public, max-age=15" });
   if (pathname === "/api/webhooks/downqclipper" && method === "POST") {
     const [status, body] = await clipper.handleWebhook(req);
