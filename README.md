@@ -87,6 +87,22 @@ El vídeo no se descarga: se ve con el reproductor oficial de Twitch, que solo f
   Hace falta que el jugador tenga su canal de Twitch puesto y el bot activo en él.
 - El código está en `clipper.js`, y la portada en `public/js/clips.js`.
 
+## Widget de música (DownQMusic)
+En «Widgets OBS», cada jugador tiene el widget **Música** (`obs-musica.html#k=<enlace de OBS>`, fuente de 640×160):
+la canción que suena con su portada, la plataforma y la barra de progreso. Se esconde solo cuando no suena nada
+(y también en pausa, con el botón «Copiar enlace (se oculta en pausa)», que añade `&hide=paused`).
+- **Spotify**: el jugador pulsa «Vincular Spotify» y autoriza con su cuenta. Antes, el organizador crea una app en
+  [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) (Web API) con la Redirect URI que sale en el panel de
+  admin (`https://<web>/api/musica/spotify/callback`) y pega su Client ID y Client Secret en «Spotify para el widget de música»
+  (o en `SPOTIFY_CLIENT_ID` y `SPOTIFY_CLIENT_SECRET`). En modo desarrollo, Spotify solo deja entrar a las cuentas añadidas en
+  **User Management** de la app. La web solo pregunta a Spotify mientras el widget está abierto en algún OBS.
+- **YouTube Music**: no tiene API, así que un userscript (Tampermonkey) en music.youtube.com manda lo que suena. Se instala
+  con el botón «Instalar script», que lleva dentro la clave de música del jugador.
+- **App de escritorio en Linux**: `../DownQMusic` con `./start.sh --web https://<web> --clave <clave de música>` (el comando
+  sale copiado en la página).
+- La clave de música solo sirve para decir qué suena; el jugador puede cambiarla en la página. Los tokens de Spotify y las
+  claves van en `data/musica.json`, aparte de `torneo.json`. El código está en `musica.js` y `public/js/obs-musica.js`.
+
 ## Publicarla en Railway
 Netlify solo sirve para páginas estáticas y funciones cortas, así que no puede ejecutar `server.js`. En Railway funciona todo:
 1. **New Project** → elige este repositorio de GitHub. Railway lo arranca con `npm start`.

@@ -100,6 +100,7 @@
           : '<b>Comprobando la clave de Riot…</b>' + every;
     renderKey(s.clave);
     renderTwitch(s.twitch);
+    renderSpotify(s.musica);
     renderClipper(s.clipper);
     $("syncStatus").textContent = s.sincronizando ? "Buscando partidas ahora mismo…"
       : s.sincronizado ? "Última búsqueda: " + fmtDate.format(new Date(s.sincronizado)) : "Todavía no se ha buscado ninguna partida.";
@@ -183,6 +184,32 @@
     busy(btn, true, "Probando con Twitch…");
     api("PUT", "api/admin/twitch", { clientId: f.clientId.value, clientSecret: f.clientSecret.value })
       .then(function (r) { f.reset(); afterSave(r, "Twitch conectado"); })
+      .catch(function (err) { msg.textContent = err.message; })
+      .finally(function () { busy(btn, false); });
+  });
+
+  /* ---------- Spotify (DownQMusic) ---------- */
+
+  // Spotify no acepta «localhost» como dirección de vuelta: en local hay que entrar por 127.0.0.1
+  $("spotifyRedirect").textContent = location.origin.replace("//localhost", "//127.0.0.1") + "/api/musica/spotify/callback";
+
+  function renderSpotify(m) {
+    var st = $("spotifyStatus");
+    if (!m) { st.textContent = ""; return; }
+    var uso = " · " + m.vinculados + (m.vinculados === 1 ? " jugador con Spotify" : " jugadores con Spotify") +
+      " · " + m.puentes + (m.puentes === 1 ? " conectado por script o app" : " conectados por script o app");
+    if (!m.configurado) st.innerHTML = '<b class="bad">Sin conectar.</b> Pega abajo el Client ID y el Client Secret de tu app de Spotify.' + uso;
+    else if (m.estado === "rechazada") st.innerHTML = '<b class="bad">Spotify rechaza la app ' + esc(m.clientId) + ".</b> " + esc(m.ultimoError || "") + uso;
+    else st.innerHTML = '<b class="ok">Conectado</b> · ' + esc(m.clientId) + uso;
+  }
+
+  $("spotifyForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target, btn = f.querySelector("button[type=submit]"), msg = f.querySelector(".form-msg");
+    msg.textContent = "";
+    busy(btn, true, "Probando con Spotify…");
+    api("PUT", "api/admin/spotify", { clientId: f.clientId.value, clientSecret: f.clientSecret.value })
+      .then(function (r) { f.reset(); afterSave(r, "Spotify conectado"); })
       .catch(function (err) { msg.textContent = err.message; })
       .finally(function () { busy(btn, false); });
   });
@@ -387,7 +414,7 @@
   // Mantiene el estado al día mientras el panel está abierto (la sincronización automática corre en el servidor)
   setInterval(function () {
     if ($("panel").hidden || document.hidden) return;
-    if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#players, #newPlayerForm, #twitchForm")) return;
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#players, #newPlayerForm, #twitchForm, #spotifyForm")) return;
     api("GET", "api/admin/estado").then(render).catch(function (e) { if (e.status === 401) show("login"); });
   }, 60000);
 

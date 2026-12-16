@@ -20,6 +20,7 @@ const Rules = require("./public/js/rules.js");
 const createSerf = require("./serf.js");
 const createTwitch = require("./twitch.js");
 const createClipper = require("./clipper.js");
+const createMusica = require("./musica.js");
 
 const ROOT = __dirname;
 const WEB = path.join(ROOT, "public");
@@ -174,6 +175,9 @@ const clipper = createClipper({
   getPlayers: () => DB.jugadores.map(j => ({ twitch: j.twitch, nombre: displayName(j), riotId: j.riotId }))
 });
 
+// DownQMusic: widget de OBS con la canción de Spotify o YouTube Music de cada jugador (ver musica.js)
+const musica = createMusica({ dataDir: DATA_DIR, getPlayers: () => DB.jugadores, send, readBody });
+
 // Lo que se enseña del directo de un jugador: null si no tiene canal
 function streamView(j) {
   if (!j.twitch) return null;
@@ -254,6 +258,7 @@ function adminView() {
     clave: keyInfo(),
     twitch: twitch.adminView(),
     clipper: clipper.adminView(),
+    musica: musica.adminView(),
     riotClave: keyState,
     region: RIOT_REGION,
     cadaMinutos: SYNC_MINUTES,
@@ -773,7 +778,7 @@ const TYPES = {
 };
 const PUBLIC_DIRS = ["css", "js", "img", "app"]; // app/: la app de iPhone (PWA), del proyecto downqchallenge-pwa
 const PUBLIC_FILES = ["index.html", "admin.html", "jugadores.html", "serf-shells.html", "obs.html", "privacidad.html",
-  "widgets.html", "obs-ranking.html", "obs-rango.html", "borrut.html"];
+  "widgets.html", "obs-ranking.html", "obs-rango.html", "obs-musica.html", "borrut.html"];
 
 function send(res, status, body, headers) {
   res.writeHead(status, Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, headers));
@@ -915,6 +920,7 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === "/api/torneo" && method === "GET") return send(res, 200, publicView());
   if (pathname.startsWith("/api/serf/")) return serf.handlePublic(req, res, pathname);
+  if (pathname.startsWith("/api/musica/")) return musica.handlePublic(req, res, pathname);
 
   // El bot DownQClipper pregunta de quién es la clave con la que el DownQ Client le avisa de una jugada
   // (la clave personal de SERF SHELLS, que el cliente ya tiene). Solo responde con el nombre y el canal
@@ -1026,6 +1032,12 @@ async function handleApi(req, res, pathname) {
   if (parts[0] === "twitch" && method === "PUT") {
     const body = await readBody(req);
     await twitch.setCreds(body.clientId, body.clientSecret);
+    return send(res, 200, { estado: adminView() });
+  }
+
+  if (parts[0] === "spotify" && method === "PUT") {
+    const body = await readBody(req);
+    await musica.setApp(body.clientId, body.clientSecret);
     return send(res, 200, { estado: adminView() });
   }
 

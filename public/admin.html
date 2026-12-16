@@ -99,6 +99,19 @@
       <p class="hint">Sirve para saber quién está en directo y enseñarlo en la clasificación. Crea una aplicación gratis en <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener">dev.twitch.tv/console/apps</a> (como URL de redirección pon <code>http://localhost</code> y como tipo de cliente, «Confidencial»), y copia aquí su Client ID y un Client Secret nuevo. No caducan. Después, pon el canal de cada jugador en su tarjeta.</p>
     </form>
 
+    <!-- Spotify (DownQMusic) -->
+    <form class="card apikey" id="spotifyForm" aria-labelledby="spotifyTitle">
+      <h2 id="spotifyTitle">Spotify para el widget de música</h2>
+      <p class="status__line" id="spotifyStatus"></p>
+      <div class="apikey__row">
+        <label class="field"><span>Client ID</span><input name="clientId" autocomplete="off" spellcheck="false" required></label>
+        <label class="field"><span>Client Secret</span><input type="password" name="clientSecret" autocomplete="off" spellcheck="false" required></label>
+        <button class="btn btn--gold btn--sm" type="submit">Guardar y probar</button>
+      </div>
+      <p class="form-msg" role="alert"></p>
+      <p class="hint">Con esto cada jugador puede vincular su Spotify en «Widgets OBS» y sacar en directo la canción que suena (YouTube Music no lo necesita: va con un script en su navegador). Crea una app gratis en <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, marca <b>Web API</b> y pon como <b>Redirect URI</b> exactamente <code id="spotifyRedirect"></code>. Después copia aquí su Client ID y su Client Secret. Mientras la app esté en modo desarrollo, Spotify solo deja entrar a las cuentas que añadas en <b>User Management</b> (nombre y correo de la cuenta de Spotify de cada jugador).</p>
+    </form>
+
     <!-- DownQClipper -->
     <section class="card apikey" id="clipperCard" aria-labelledby="clipperTitle">
       <h2 id="clipperTitle">Clips automáticos (DownQClipper)</h2>

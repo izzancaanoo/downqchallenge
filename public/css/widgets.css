@@ -5,7 +5,8 @@
 .widgets__go { justify-self: start; }
 
 .widgets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
-.widget:first-child { grid-column: 1 / -1; }
+.widget:first-child, .widget--wide { grid-column: 1 / -1; }
+.widget__tag { margin-left: 8px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--arc); font: 700 0.68rem/1.4 var(--ui); letter-spacing: 0.14em; text-transform: uppercase; vertical-align: middle; }
 .widget__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 
 /* Los widgets tienen fondo transparente: se enseñan sobre un fondo de directo inventado */
@@ -20,9 +21,35 @@
 .widget__preview--rango { aspect-ratio: 640 / 160; }
 .widget__preview--ranking { aspect-ratio: 440 / 560; max-width: 360px; width: 100%; justify-self: center; }
 
+.widget__preview--musica { aspect-ratio: 640 / 160; }
 .widget__how summary { cursor: pointer; font-weight: 600; color: var(--gold); }
 .widget__how ol { margin: 12px 0 0; padding-left: 1.3em; display: grid; gap: 8px; font-size: 0.92rem; }
 
+/* Música (DownQMusic): vista previa a la izquierda, Spotify y YouTube Music a la derecha */
+.music { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
+.music__main, .music__sources { display: grid; gap: 14px; min-width: 0; }
+.music__now { color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.music__now b { color: var(--text); }
+.music__now:empty { display: none; }
+
+.source { --brand: var(--arc); display: grid; gap: 12px; padding: 16px 18px; border-radius: 12px; background: var(--ink); border: 1px solid var(--line-soft); border-left: 3px solid var(--brand); }
+.source--spotify { --brand: #1ed760; }
+.source--ytm { --brand: #ff4e6a; }
+.source__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.source__head h3 { display: flex; align-items: center; gap: 8px; font: 700 1.05rem/1.2 var(--ui); }
+.source__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 10px var(--brand); }
+.source__state { font: 600 0.8rem/1.2 var(--ui); color: var(--muted); }
+.source__state.is-on { color: var(--win); }
+.source__state.is-bad { color: var(--loss); }
+.source__text { font-size: 0.92rem; color: var(--muted); }
+.source__text b { color: var(--text); }
+.source__steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; font-size: 0.88rem; color: var(--muted); }
+.source__steps b, .source__steps a { color: var(--text); }
+.source__app { padding: 14px 18px; border-radius: 12px; background: var(--ink); border: 1px solid var(--line-soft); }
+.source__app[open] { display: grid; gap: 12px; }
+.source__app p { font-size: 0.9rem; color: var(--muted); margin-top: 10px; }
+.source__cmd { display: block; padding: 10px 12px; border-radius: 8px; background: var(--ink-2); border: 1px solid var(--line); font: 500 0.8rem/1.5 ui-monospace, "SFMono-Regular", Menlo, monospace; color: var(--gold-hi); overflow-wrap: anywhere; user-select: all; }
+
 @media (max-width: 860px) {
-  .widgets { grid-template-columns: minmax(0, 1fr); }
+  .widgets, .music { grid-template-columns: minmax(0, 1fr); }
 }

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Música · DownQChallenge · OBS</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&family=Chakra+Petch:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/obs-widgets.css">
+</head>
+<body data-widget="musica">
+  <!-- Fondo transparente: se añade en OBS como fuente «Navegador» de 640×160. Todo escala con el ancho de la fuente -->
+  <main id="widget">
+    <section class="panel music is-hidden" id="music">
+      <div class="music__blur" id="blur"></div>
+      <div class="music__art">
+        <img id="art" alt="">
+        <span class="music__eq" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <div class="music__body">
+        <p class="music__src"><span class="music__dot"></span><span id="src">—</span><span class="music__state" id="state"></span></p>
+        <div class="marquee music__title"><span id="title">—</span></div>
+        <div class="marquee music__artist"><span id="artist"></span></div>
+        <div class="music__progress">
+          <span id="cur">0:00</span>
+          <div class="bar"><i id="fill"></i></div>
+          <span id="len">0:00</span>
+        </div>
+      </div>
+    </section>
+    <p class="panel msg" id="msg" hidden></p>
+  </main>
+  <script src="js/obs-musica.js"></script>
+</body>
+</html>

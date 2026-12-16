@@ -35,7 +35,7 @@
 <main class="wrap serf__main">
   <header class="widgets__hero">
     <h1>Widgets OBS</h1>
-    <p id="heroText">Tus widgets para el directo: los castigos de las SERF SHELLS, tu rango y el ranking del torneo.</p>
+    <p id="heroText">Tus widgets para el directo: los castigos de las SERF SHELLS, tu rango, el ranking del torneo y la música que suena.</p>
   </header>
 
   <p class="serf__note" id="note" role="alert" hidden></p>
@@ -88,6 +88,68 @@
         <button class="btn btn--gold btn--sm" type="button" data-copy="obs-ranking.html">Copiar enlace</button>
       </div>
       <p class="serf__hint">En OBS: fuente <b>Navegador</b> de <b>440</b> de ancho y <b>560</b> de alto (caben 10 jugadores).</p>
+    </section>
+
+    <section class="serf__card widget widget--wide" id="musica" aria-labelledby="wMusica">
+      <div class="widget__head">
+        <h2 id="wMusica">Música <span class="widget__tag">DownQMusic</span></h2>
+        <p class="obsbox__state" id="musicState"></p>
+      </div>
+      <p>La canción que suena en tu Spotify o en tu YouTube Music, con su portada y la barra de progreso. Cuando no suena nada, el widget se esconde solo.</p>
+      <p class="serf__msg" id="musicMsg" role="status"></p>
+      <div class="music">
+        <div class="music__main">
+          <div class="widget__preview widget__preview--musica"><iframe id="pvMusica" title="Vista previa del widget de música" loading="lazy"></iframe></div>
+          <p class="music__now" id="musicNow"></p>
+          <div class="obsbox__actions">
+            <button class="btn btn--gold btn--sm" type="button" data-copy="obs-musica.html">Copiar enlace</button>
+            <button class="btn btn--ghost btn--sm" type="button" data-copy="obs-musica.html" data-extra="hide=paused">Copiar enlace (se oculta en pausa)</button>
+          </div>
+          <p class="serf__hint">En OBS: fuente <b>Navegador</b> de <b>640</b> de ancho y <b>160</b> de alto. Si la cambias de tamaño, mantén la proporción.</p>
+        </div>
+
+        <div class="music__sources">
+          <article class="source source--spotify" aria-labelledby="srcSpotify">
+            <header class="source__head">
+              <h3 id="srcSpotify"><span class="source__dot"></span>Spotify</h3>
+              <span class="source__state" id="spState"></span>
+            </header>
+            <p class="source__text" id="spText"></p>
+            <div class="obsbox__actions">
+              <button class="btn btn--gold btn--sm" type="button" id="spLink">Vincular Spotify</button>
+              <button class="btn btn--ghost btn--sm" type="button" id="spUnlink" hidden>Desvincular</button>
+            </div>
+          </article>
+
+          <article class="source source--ytm" aria-labelledby="srcYtm">
+            <header class="source__head">
+              <h3 id="srcYtm"><span class="source__dot"></span>YouTube Music</h3>
+              <span class="source__state" id="ytState"></span>
+            </header>
+            <p class="source__text">YouTube Music no deja que otras webs vean lo que suena, así que se lo cuenta un script pequeño en tu navegador. Solo lee la canción y la manda a tu widget.</p>
+            <ol class="source__steps">
+              <li>Instala <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey</a> en el navegador donde escuchas música. En Chrome, Edge o Brave, activa además <b>Permitir scripts de usuario</b> en los detalles de la extensión.</li>
+              <li>Pulsa <b>Instalar script</b> y, en la pestaña que se abre, <b>Instalar</b>.</li>
+              <li>Abre <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a> (o recárgala si ya la tenías) y dale al play.</li>
+            </ol>
+            <div class="obsbox__actions">
+              <a class="btn btn--gold btn--sm" id="ytInstall" href="#" target="_blank" rel="noopener">Instalar script</a>
+            </div>
+          </article>
+
+          <details class="widget__how source__app">
+            <summary>¿Escuchas con la app de escritorio en Linux?</summary>
+            <p>La app <b>DownQMusic</b> lee lo que suena en Spotify de escritorio, YouTube Music (en el navegador o en apps como Pear Desktop) y cualquier otro reproductor, y lo manda a tu widget. No hace falta vincular nada más. Arráncala así:</p>
+            <code class="source__cmd" id="appCmd"></code>
+            <div class="obsbox__actions">
+              <button class="btn btn--ghost btn--sm" type="button" id="appCopy">Copiar comando</button>
+            </div>
+          </details>
+
+          <button class="serf__link" type="button" id="musicNewKey">Cambiar mi clave de música</button>
+          <p class="serf__hint">La clave de música va dentro del script y del comando: solo sirve para decir qué suena. Si la cambias, tendrás que instalar el script otra vez.</p>
+        </div>
+      </div>
     </section>
   </div>
 

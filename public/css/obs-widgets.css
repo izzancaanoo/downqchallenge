@@ -9,6 +9,7 @@
 html, body { background: transparent; color: var(--text); font-family: var(--ui); overflow: hidden; }
 body[data-widget="rango"] { font-size: calc(100vw / 30); }
 body[data-widget="ranking"] { font-size: calc(100vw / 22); }
+body[data-widget="musica"] { font-size: calc(100vw / 30); }
 
 .panel {
   border: .12em solid var(--gold); border-radius: .7em;
@@ -65,3 +66,51 @@ body[data-widget="ranking"] { font-size: calc(100vw / 22); }
 .row__pts { flex: none; font-weight: 700; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
 .row__pts small { font-size: .6em; color: var(--muted); margin-left: .2em; }
 .row__wl { flex: none; width: 3.6em; text-align: right; font-size: .75em; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- Música (DownQMusic): qué suena en Spotify o YouTube Music ---------- */
+[hidden] { display: none !important; }
+.music {
+  --accent: var(--arc);
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: .9em; padding: .75em 1.1em .75em .75em;
+  transition: opacity .5s ease, transform .5s cubic-bezier(.2, .8, .2, 1);
+}
+.music.is-hidden { opacity: 0; transform: translateY(.6em); }
+/* La portada difuminada tiñe el fondo del panel */
+.music__blur { position: absolute; inset: -2em; z-index: 0; background: center / cover no-repeat; filter: blur(1.6em) saturate(1.4); opacity: .28; }
+.music__art {
+  position: relative; z-index: 1; flex: none; width: 5em; height: 5em; border-radius: .45em; overflow: hidden;
+  background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--accent) 45%, #141c2e), #070a12);
+  box-shadow: 0 0 0 .08em color-mix(in srgb, var(--gold) 70%, transparent), 0 .3em .9em rgba(0, 0, 0, .55);
+}
+.music__art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity .4s ease; }
+.music.no-cover .music__art img { display: none; }
+.music.no-cover .music__art::before { content: "♪"; position: absolute; inset: 0; display: grid; place-items: center; font: 900 2.4em/1 var(--display); color: var(--gold-hi); }
+.music__eq { position: absolute; right: .3em; bottom: .3em; display: flex; align-items: flex-end; gap: .1em; height: .8em; padding: .15em .2em; border-radius: .25em; background: rgba(7, 10, 18, .7); }
+.music__eq i { width: .16em; height: 100%; border-radius: .05em; background: var(--accent); animation: eq 1s ease-in-out infinite; }
+.music__eq i:nth-child(2) { animation-delay: -.4s; }
+.music__eq i:nth-child(3) { animation-delay: -.7s; }
+@keyframes eq { 0%, 100% { height: 25%; } 50% { height: 100%; } }
+.music.is-paused .music__eq i { animation-play-state: paused; height: 25%; }
+
+.music__body { position: relative; z-index: 1; flex: 1; min-width: 0; display: grid; gap: .18em; }
+.music__src { display: flex; align-items: center; gap: .35em; font-size: .62em; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+.music__dot { width: .7em; height: .7em; border-radius: 50%; background: var(--accent); box-shadow: 0 0 .6em var(--accent); }
+.music__state { color: var(--muted); letter-spacing: .1em; }
+.music__title { font: 900 1.35em/1.2 var(--display); color: var(--gold-hi); }
+.music__artist { font-weight: 600; color: var(--muted); }
+.marquee { overflow: hidden; white-space: nowrap; }
+.marquee span { display: inline-block; }
+.marquee.scroll span { animation: marquee var(--dur, 10s) linear infinite; }
+@keyframes marquee { 0%, 15% { transform: translateX(0); } 100% { transform: translateX(var(--shift)); } }
+
+.music__progress { display: flex; align-items: center; gap: .5em; margin-top: .2em; font-size: .7em; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.music__progress span { min-width: 2.6em; }
+.music__progress span:last-child { text-align: right; }
+.music__progress .bar { flex: 1; height: .5em; }
+.music__progress .bar i { background: linear-gradient(90deg, var(--accent), var(--gold)); transition: width .25s linear; }
+
+.music.no-art .music__art, .music.no-art .music__blur { display: none; }
+.music.no-art { padding-left: 1.1em; }
+.music.no-progress .music__progress { display: none; }
+.music.is-swap :is(.music__body, .music__art) { animation: swap .5s ease; }
+@keyframes swap { from { opacity: 0; transform: translateY(.3em); } to { opacity: 1; transform: none; } }
