@@ -1,5 +1,5 @@
 /* Widget de OBS «Qué suena» (DownQMusic): obs-musica.html#k=CLAVE_OBS.
-   Pide /api/musica/ahora cada 2 s; la web junta Spotify (vinculado con OAuth) y YouTube Music (userscript o app).
+   Pide /api/musica/ahora cada 2 s; lo que suena lo manda el DownQ Client del jugador (o la app DownQMusic de Linux).
    Opciones en la parte de después de #, junto a k:  hide=paused (se oculta al pausar) · art=0 (sin portada)
    · progress=0 (sin barra) · demo=1 (canción inventada si no suena nada: para la vista previa de la web). */
 (function () {
@@ -14,7 +14,7 @@
 
   var ACCENT = { spotify: "#1ed760", ytmusic: "#ff4e6a", youtube: "#ff4e6a", other: "#5fd4e6" };
   var DEMO = { source: "ytmusic", sourceLabel: "YouTube Music", status: "Playing", title: "Aquí sale la canción que suena",
-    artist: "Vincula Spotify o YouTube Music", artUrl: "", length: 200, position: 64 };
+    artist: "Elige tu música en el DownQ Client", artUrl: "", length: 200, position: 64 };
 
   var track = null, receivedAt = 0, lastKey = "", demoStart = performance.now();
 

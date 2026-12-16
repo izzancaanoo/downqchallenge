@@ -175,7 +175,7 @@ const clipper = createClipper({
   getPlayers: () => DB.jugadores.map(j => ({ twitch: j.twitch, nombre: displayName(j), riotId: j.riotId }))
 });
 
-// DownQMusic: widget de OBS con la canción de Spotify o YouTube Music de cada jugador (ver musica.js)
+// DownQMusic: widget de OBS con la canción que suena en el DownQ Client de cada jugador (ver musica.js)
 const musica = createMusica({ dataDir: DATA_DIR, getPlayers: () => DB.jugadores, send, readBody });
 
 // Lo que se enseña del directo de un jugador: null si no tiene canal
@@ -258,7 +258,6 @@ function adminView() {
     clave: keyInfo(),
     twitch: twitch.adminView(),
     clipper: clipper.adminView(),
-    musica: musica.adminView(),
     riotClave: keyState,
     region: RIOT_REGION,
     cadaMinutos: SYNC_MINUTES,
@@ -1032,12 +1031,6 @@ async function handleApi(req, res, pathname) {
   if (parts[0] === "twitch" && method === "PUT") {
     const body = await readBody(req);
     await twitch.setCreds(body.clientId, body.clientSecret);
-    return send(res, 200, { estado: adminView() });
-  }
-
-  if (parts[0] === "spotify" && method === "PUT") {
-    const body = await readBody(req);
-    await musica.setApp(body.clientId, body.clientSecret);
     return send(res, 200, { estado: adminView() });
   }
 

@@ -91,21 +91,14 @@ El vídeo no se descarga: se ve con el reproductor oficial de Twitch, que solo f
 En «Widgets OBS», cada jugador tiene el widget **Música** (`obs-musica.html#k=<enlace de OBS>`, fuente de 640×160):
 la canción que suena con su portada, la plataforma y la barra de progreso. Se esconde solo cuando no suena nada
 (y también en pausa, con el botón «Copiar enlace (se oculta en pausa)», que añade `&hide=paused`).
-- **DownQ Client** (lo más fácil, sin vincular cuentas): el cliente lee lo que suena en Spotify o YouTube Music con el
-  control multimedia de Windows (Ajustes → Tu música) y lo manda a la web con la clave personal de SERF SHELLS que el
-  jugador ya pegó en él (`src/main/musicWeb.ts` del cliente). Basta con poner el enlace del widget en OBS.
-- Otras formas, para quien no use el cliente (en la página salen plegadas):
-- **Spotify**: el jugador pulsa «Vincular Spotify» y autoriza con su cuenta. Antes, el organizador crea una app en
-  [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) (Web API) con la Redirect URI que sale en el panel de
-  admin (`https://<web>/api/musica/spotify/callback`) y pega su Client ID y Client Secret en «Spotify para el widget de música»
-  (o en `SPOTIFY_CLIENT_ID` y `SPOTIFY_CLIENT_SECRET`). En modo desarrollo, Spotify solo deja entrar a las cuentas añadidas en
-  **User Management** de la app. La web solo pregunta a Spotify mientras el widget está abierto en algún OBS.
-- **YouTube Music**: no tiene API, así que un userscript (Tampermonkey) en music.youtube.com manda lo que suena. Se instala
-  con el botón «Instalar script», que lleva dentro la clave de música del jugador.
-- **App de escritorio en Linux**: `../DownQMusic` con `./start.sh --web https://<web> --clave <clave de música>` (el comando
-  sale copiado en la página).
-- La clave de música solo sirve para decir qué suena; el jugador puede cambiarla en la página. Los tokens de Spotify y las
-  claves van en `data/musica.json`, aparte de `torneo.json`. El código está en `musica.js` y `public/js/obs-musica.js`.
+- No se vincula ninguna cuenta: lo manda el **DownQ Client**, que lee lo que suena en Spotify o YouTube Music con el
+  control multimedia de Windows (Ajustes → Tu música) y avisa a la web (`POST /api/musica/estado`) con la clave personal de
+  SERF SHELLS que el jugador ya pegó en él (`src/main/musicWeb.ts` del cliente). Basta con poner el enlace del widget en OBS.
+- Quien escuche música en Linux sin el cliente puede usar la app `../DownQMusic`:
+  `./start.sh --web https://<web> --clave <clave de música>` (el comando sale copiado en la página, plegado). La clave de música
+  solo sirve para decir qué suena y el jugador puede cambiarla en la página.
+- Las claves de música van en `data/musica.json`, aparte de `torneo.json`. El código está en `musica.js` y
+  `public/js/obs-musica.js`.
 
 ## Publicarla en Railway
 Netlify solo sirve para páginas estáticas y funciones cortas, así que no puede ejecutar `server.js`. En Railway funciona todo:

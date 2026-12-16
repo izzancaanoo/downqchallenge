@@ -25,7 +25,7 @@
 .widget__how summary { cursor: pointer; font-weight: 600; color: var(--gold); }
 .widget__how ol { margin: 12px 0 0; padding-left: 1.3em; display: grid; gap: 8px; font-size: 0.92rem; }
 
-/* Música (DownQMusic): vista previa a la izquierda, Spotify y YouTube Music a la derecha */
+/* Música (DownQMusic): vista previa a la izquierda, cómo conectarla a la derecha */
 .music { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
 .music__main, .music__sources { display: grid; gap: 14px; min-width: 0; }
 .music__now { color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
@@ -33,11 +33,7 @@
 .music__now:empty { display: none; }
 
 .source { --brand: var(--arc); display: grid; gap: 12px; padding: 16px 18px; border-radius: 12px; background: var(--ink); border: 1px solid var(--line-soft); border-left: 3px solid var(--brand); }
-.source--spotify { --brand: #1ed760; }
-.source--ytm { --brand: #ff4e6a; }
 .source--client { --brand: var(--gold); border-color: var(--line); }
-.source__more[open] { display: grid; gap: 14px; }
-.source__more > summary { color: var(--gold); }
 .source__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 .source__head h3 { display: flex; align-items: center; gap: 8px; font: 700 1.05rem/1.2 var(--ui); }
 .source__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 10px var(--brand); }

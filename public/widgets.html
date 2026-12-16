@@ -125,48 +125,15 @@
             </div>
           </article>
 
-          <details class="widget__how source__more" id="musicMore">
-            <summary>¿No usas el DownQ Client? Otras formas</summary>
-
-            <article class="source source--spotify" aria-labelledby="srcSpotify">
-              <header class="source__head">
-                <h3 id="srcSpotify"><span class="source__dot"></span>Spotify</h3>
-                <span class="source__state" id="spState"></span>
-              </header>
-              <p class="source__text" id="spText"></p>
-              <div class="obsbox__actions">
-                <button class="btn btn--gold btn--sm" type="button" id="spLink">Vincular Spotify</button>
-                <button class="btn btn--ghost btn--sm" type="button" id="spUnlink" hidden>Desvincular</button>
-              </div>
-            </article>
-
-            <article class="source source--ytm" aria-labelledby="srcYtm">
-              <header class="source__head">
-                <h3 id="srcYtm"><span class="source__dot"></span>YouTube Music</h3>
-                <span class="source__state" id="ytState"></span>
-              </header>
-              <p class="source__text">YouTube Music no deja que otras webs vean lo que suena, así que se lo cuenta un script pequeño en tu navegador. Solo lee la canción y la manda a tu widget.</p>
-              <ol class="source__steps">
-                <li>Instala <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey</a> en el navegador donde escuchas música. En Chrome, Edge o Brave, activa además <b>Permitir scripts de usuario</b> en los detalles de la extensión.</li>
-                <li>Pulsa <b>Instalar script</b> y, en la pestaña que se abre, <b>Instalar</b>.</li>
-                <li>Abre <a href="https://music.youtube.com" target="_blank" rel="noopener">music.youtube.com</a> (o recárgala si ya la tenías) y dale al play.</li>
-              </ol>
-              <div class="obsbox__actions">
-                <a class="btn btn--gold btn--sm" id="ytInstall" href="#" target="_blank" rel="noopener">Instalar script</a>
-              </div>
-            </article>
-
-            <details class="widget__how source__app">
-              <summary>¿Escuchas con la app de escritorio en Linux?</summary>
-              <p>La app <b>DownQMusic</b> lee lo que suena en Spotify de escritorio, YouTube Music (en el navegador o en apps como Pear Desktop) y cualquier otro reproductor, y lo manda a tu widget. No hace falta vincular nada más. Arráncala así:</p>
-              <code class="source__cmd" id="appCmd"></code>
-              <div class="obsbox__actions">
-                <button class="btn btn--ghost btn--sm" type="button" id="appCopy">Copiar comando</button>
-              </div>
-            </details>
-
+          <details class="widget__how source__app" id="musicMore">
+            <summary>¿Escuchas música en Linux sin el DownQ Client?</summary>
+            <p>La app <b>DownQMusic</b> lee lo que suena en Spotify de escritorio, YouTube Music (en el navegador o en apps como Pear Desktop) y cualquier otro reproductor, y lo manda a tu widget. Arráncala así:</p>
+            <code class="source__cmd" id="appCmd"></code>
+            <div class="obsbox__actions">
+              <button class="btn btn--ghost btn--sm" type="button" id="appCopy">Copiar comando</button>
+            </div>
             <button class="serf__link" type="button" id="musicNewKey">Cambiar mi clave de música</button>
-            <p class="serf__hint">La clave de música va dentro del script y del comando: solo sirve para decir qué suena. Si la cambias, tendrás que instalar el script otra vez.</p>
+            <p class="serf__hint">La clave del comando solo sirve para decir qué suena. Si la cambias, copia el comando otra vez.</p>
           </details>
         </div>
       </div>

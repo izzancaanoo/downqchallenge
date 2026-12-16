@@ -1,6 +1,6 @@
 /* Página «Widgets OBS»: con el enlace personal de SERF SHELLS (guardado en este navegador o en #k=)
-   enseña la vista previa de cada widget y su enlace para OBS. En «Música» (DownQMusic) se vinculan
-   Spotify (OAuth, vuelve aquí con ?spotify=ok|error) y YouTube Music (userscript con la clave de música). */
+   enseña la vista previa de cada widget y su enlace para OBS. «Música» (DownQMusic) enseña lo que suena
+   según el DownQ Client (o la app de Linux, con la clave de música). */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var STORE = "ddq-serf-clave";
@@ -68,61 +68,29 @@
     el.className = "source__state" + (cls ? " " + cls : "");
   }
   function renderMusic() {
-    var sp = mus.spotify, br = mus.puente, now = mus.ahora;
-    // Spotify
-    if (sp.vinculado) {
-      state($("spState"), sp.error ? "Con problemas" : "Vinculado", sp.error ? "is-bad" : "is-on");
-      $("spText").innerHTML = "Cuenta: <b>" + Serf.esc(sp.cuenta || "tu cuenta de Spotify") + "</b>." +
-        (sp.error ? " " + Serf.esc(sp.error) + "." : " Funciona con la app de escritorio, el móvil o la web: con lo que escuches.");
-    } else if (!sp.disponible) {
-      state($("spState"), "No disponible", "");
-      $("spText").textContent = "El organizador todavía no ha activado Spotify en la web. Mientras tanto, puedes usar la app de escritorio de abajo.";
-    } else {
-      state($("spState"), "Sin vincular", "");
-      $("spText").textContent = "Entra con tu cuenta de Spotify y autoriza a DownQChallenge a ver qué estás escuchando. No puede cambiar nada de tu cuenta.";
-    }
-    $("spLink").hidden = sp.vinculado;
-    $("spLink").disabled = !sp.disponible;
-    $("spUnlink").hidden = !sp.vinculado;
-
-    // YouTube Music y app de escritorio: llegan por el «puente»
-    var base = mus.web + "/api/musica/script/" + mus.clave + "/downqmusic.user.js";
-    $("ytInstall").href = base;
+    var br = mus.puente, now = mus.ahora;
+    var porCliente = br && br.origen === "cliente", porApp = br && !porCliente;
     $("appCmd").textContent = "./start.sh --web " + mus.web + " --clave " + mus.clave;
-    var porCliente = br && br.origen === "cliente";
     if (porCliente) state($("clState"), "Conectado", "is-on");
+    else if (porApp) state($("clState"), "Usas la app de Linux", "is-on");
     else state($("clState"), "Sin señal", "");
-    if (br && !porCliente) state($("ytState"), br.origen === "app" ? "Conectado con la app" : "Conectado", "is-on");
-    else state($("ytState"), "Sin señal", "");
-    // Si ya se usa otra forma, se deja abierta para verla
-    if ((sp.vinculado || (br && !porCliente)) && !$("musicMore").dataset.auto) { $("musicMore").dataset.auto = "1"; $("musicMore").open = true; }
+    // Si se usa la app de Linux, se deja abierta para verla
+    if (porApp && !$("musicMore").dataset.auto) { $("musicMore").dataset.auto = "1"; $("musicMore").open = true; }
 
-    var on = sp.vinculado || br;
-    $("musicState").textContent = now ? (now.status === "Playing" ? "Sonando" : "En pausa") : on ? "Sin música ahora" : "Sin vincular";
+    $("musicState").textContent = now ? (now.status === "Playing" ? "Sonando" : "En pausa") : br ? "Sin música ahora" : "Sin conectar";
     $("musicState").classList.toggle("is-on", Boolean(now && now.status === "Playing"));
     $("musicNow").innerHTML = now
-      ? (now.status === "Playing" ? "Ahora suena" : "En pausa") + " en " + Serf.esc(now.sourceLabel) + (porCliente ? " (desde el DownQ Client)" : "") + ": <b>" + Serf.esc(now.title) + "</b>" + (now.artist ? " · " + Serf.esc(now.artist) : "")
-      : on ? "Dale al play y saldrá aquí en unos segundos." : "Abre el DownQ Client con tu música elegida y dale al play.";
+      ? (now.status === "Playing" ? "Ahora suena" : "En pausa") + " en " + Serf.esc(now.sourceLabel) + ": <b>" + Serf.esc(now.title) + "</b>" + (now.artist ? " · " + Serf.esc(now.artist) : "")
+      : br ? "Dale al play y saldrá aquí en unos segundos." : "Abre el DownQ Client con tu música elegida y dale al play.";
   }
   function refreshMusic() {
-    return api("GET", "api/musica/yo").then(function (d) {
-      mus = d; renderMusic();
-      if (scrollMusic) { scrollMusic = false; $("musica").scrollIntoView({ block: "start" }); }
-    }).catch(function () { /* lo avisa refresh() */ });
+    return api("GET", "api/musica/yo").then(function (d) { mus = d; renderMusic(); }).catch(function () { /* lo avisa refresh() */ });
   }
 
-  $("spLink").addEventListener("click", function () {
-    var btn = $("spLink");
-    btn.disabled = true;
-    api("POST", "api/musica/spotify/vincular").then(function (d) { location.href = d.url; }, function (e) { btn.disabled = false; musicMsg(e.message, true); });
-  });
-  $("spUnlink").addEventListener("click", function () {
-    api("POST", "api/musica/spotify/desvincular").then(function (d) { mus = d; renderMusic(); musicMsg("Spotify desvinculado."); }, function (e) { musicMsg(e.message, true); });
-  });
   $("musicNewKey").addEventListener("click", function () {
     api("POST", "api/musica/clave").then(function (d) {
       mus = d; renderMusic();
-      musicMsg("Clave cambiada. El script y la app que tenías ya no funcionan: instálalo otra vez o copia el comando nuevo.");
+      musicMsg("Clave cambiada. La app de Linux con la clave anterior ya no funciona: copia el comando nuevo.");
     }, function (e) { musicMsg(e.message, true); });
   });
   $("appCopy").addEventListener("click", function () {
@@ -151,15 +119,6 @@
   $("obsTest").addEventListener("click", function () {
     api("POST", "api/serf/probar").then(function () { flash($("obsTest"), "Enviada"); }, function (e) { note(e.message); });
   });
-
-  // Vuelta de Spotify tras autorizar (o cancelar)
-  var back = new URLSearchParams(location.search), scrollMusic = Boolean(back.get("spotify"));
-  if (back.get("spotify")) {
-    if ($("musicMore")) $("musicMore").open = true;
-    if (back.get("spotify") === "ok") musicMsg("¡Spotify vinculado! Dale al play y saldrá en tu widget.");
-    else musicMsg(back.get("msg") || "No se pudo vincular Spotify.", true);
-    history.replaceState(null, "", location.pathname + location.hash);
-  }
 
   var fromHash = readKey(location.hash);
   if (fromHash) {
