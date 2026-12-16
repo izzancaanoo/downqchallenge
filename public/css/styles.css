@@ -268,7 +268,7 @@ body::before {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-.brand__mark { width: 28px; height: 36px; filter: drop-shadow(0 0 8px rgba(226, 182, 92, 0.35)); }
+.brand__mark { width: 28px; height: 36px; filter: drop-shadow(0 0 6px rgba(226, 182, 92, 0.3)); }
 .brand__name { font: 800 1.02rem/1 var(--display); letter-spacing: 0.04em; color: var(--gold); }
 .brand__name b { color: var(--text); font-weight: 800; }
 .nav__links { display: flex; gap: 22px; margin-left: auto; }

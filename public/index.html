@@ -107,14 +107,16 @@
     </g>
   </symbol>
   <symbol id="ddq-mark" viewBox="60 54 200 262">
-    <use href="#ddqShield" fill="url(#ddqSteel)" stroke="url(#ddqGold)" stroke-width="7" stroke-linejoin="round"/>
-    <path d="M160 78 L238 105 V178 C238 231 203 268 160 290 C117 268 82 231 82 178 V105 Z" fill="none" stroke="#5fd4e6" stroke-opacity=".45" stroke-width="1.4"/>
-    <circle cx="160" cy="182" r="66" fill="url(#ddqCore)"/>
-    <polygon points="160.0,124.0 210.2,153.0 210.2,211.0 160.0,240.0 109.8,211.0 109.8,153.0" fill="none" stroke="url(#ddqGold)" stroke-width="8" stroke-linejoin="round"/>
-    <polygon points="160.0,136.0 199.8,159.0 199.8,205.0 160.0,228.0 120.2,205.0 120.2,159.0" fill="#070a12" fill-opacity=".55" stroke="#ffe2a3" stroke-opacity=".35" stroke-width="1.2"/>
-    <path d="M160 108 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 l9 -3 Z" fill="#fff3cf"/>
-    <path d="M132 160 L160 186 L188 160" fill="none" stroke="url(#ddqGoldV)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M136 184 L160 206 L184 184" fill="none" stroke="#5fd4e6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+    <!-- Versión simplificada del escudo para la barra superior (igual que img/mark.svg). -->
+    <linearGradient id="ddqMarkGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe9b0"/><stop offset=".5" stop-color="#e2b65c"/><stop offset="1" stop-color="#a47a33"/>
+    </linearGradient>
+    <linearGradient id="ddqMarkSteel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22325a"/><stop offset="1" stop-color="#0a1020"/>
+    </linearGradient>
+    <path d="M160 64 L250 95 V178 C250 238 209 281 160 305 C111 281 70 238 70 178 V95 Z" fill="url(#ddqMarkSteel)" stroke="url(#ddqMarkGold)" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M116 142 L160 182 L204 142" fill="none" stroke="url(#ddqMarkGold)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M124 196 L160 228 L196 196" fill="none" stroke="#5fd4e6" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
   </symbol>
 </svg>
 
@@ -148,7 +150,7 @@
 <header class="nav">
   <div class="nav__inner">
     <a class="brand" href="#inicio" aria-label="DownQChallenge, inicio">
-      <svg class="brand__mark" viewBox="60 54 200 262" aria-hidden="true"><use href="#ddq-mark"/></svg>
+      <svg class="brand__mark" viewBox="0 0 200 262" aria-hidden="true"><use href="#ddq-mark"/></svg>
       <span class="brand__name">DownQ<b>Challenge</b></span>
     </a>
     <nav class="nav__links" aria-label="Secciones">
