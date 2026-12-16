@@ -94,11 +94,8 @@ la canción que suena con su portada, la plataforma y la barra de progreso. Se e
 - No se vincula ninguna cuenta: lo manda el **DownQ Client**, que lee lo que suena en Spotify o YouTube Music con el
   control multimedia de Windows (Ajustes → Tu música) y avisa a la web (`POST /api/musica/estado`) con la clave personal de
   SERF SHELLS que el jugador ya pegó en él (`src/main/musicWeb.ts` del cliente). Basta con poner el enlace del widget en OBS.
-- Quien escuche música en Linux sin el cliente puede usar la app `../DownQMusic`:
-  `./start.sh --web https://<web> --clave <clave de música>` (el comando sale copiado en la página, plegado). La clave de música
-  solo sirve para decir qué suena y el jugador puede cambiarla en la página.
-- Las claves de música van en `data/musica.json`, aparte de `torneo.json`. El código está en `musica.js` y
-  `public/js/obs-musica.js`.
+- La web no guarda nada en disco: lo último que mandó cada cliente vive en memoria y, si en 20 s no llega nada, el
+  widget se esconde. El código está en `musica.js` y `public/js/obs-musica.js`.
 
 ## Publicarla en Railway
 Netlify solo sirve para páginas estáticas y funciones cortas, así que no puede ejecutar `server.js`. En Railway funciona todo:

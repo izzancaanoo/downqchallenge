@@ -1,6 +1,6 @@
 /* Página «Widgets OBS»: con el enlace personal de SERF SHELLS (guardado en este navegador o en #k=)
    enseña la vista previa de cada widget y su enlace para OBS. «Música» (DownQMusic) enseña lo que suena
-   según el DownQ Client (o la app de Linux, con la clave de música). */
+   según el DownQ Client. */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var STORE = "ddq-serf-clave";
@@ -59,23 +59,14 @@
 
   /* ---------- Música (DownQMusic) ---------- */
 
-  function musicMsg(text, bad) {
-    $("musicMsg").textContent = text || "";
-    $("musicMsg").classList.toggle("is-bad", Boolean(bad));
-  }
   function state(el, text, cls) {
     el.textContent = text;
     el.className = "source__state" + (cls ? " " + cls : "");
   }
   function renderMusic() {
     var br = mus.puente, now = mus.ahora;
-    var porCliente = br && br.origen === "cliente", porApp = br && !porCliente;
-    $("appCmd").textContent = "./start.sh --web " + mus.web + " --clave " + mus.clave;
-    if (porCliente) state($("clState"), "Conectado", "is-on");
-    else if (porApp) state($("clState"), "Usas la app de Linux", "is-on");
+    if (br) state($("clState"), "Conectado", "is-on");
     else state($("clState"), "Sin señal", "");
-    // Si se usa la app de Linux, se deja abierta para verla
-    if (porApp && !$("musicMore").dataset.auto) { $("musicMore").dataset.auto = "1"; $("musicMore").open = true; }
 
     $("musicState").textContent = now ? (now.status === "Playing" ? "Sonando" : "En pausa") : br ? "Sin música ahora" : "Sin conectar";
     $("musicState").classList.toggle("is-on", Boolean(now && now.status === "Playing"));
@@ -86,16 +77,6 @@
   function refreshMusic() {
     return api("GET", "api/musica/yo").then(function (d) { mus = d; renderMusic(); }).catch(function () { /* lo avisa refresh() */ });
   }
-
-  $("musicNewKey").addEventListener("click", function () {
-    api("POST", "api/musica/clave").then(function (d) {
-      mus = d; renderMusic();
-      musicMsg("Clave cambiada. La app de Linux con la clave anterior ya no funciona: copia el comando nuevo.");
-    }, function (e) { musicMsg(e.message, true); });
-  });
-  $("appCopy").addEventListener("click", function () {
-    Serf.copy($("appCmd").textContent).then(function () { flash($("appCopy"), "Copiado"); }, function (e) { musicMsg(e.message, true); });
-  });
 
   function refresh() {
     return api("GET", "api/serf/yo").then(function (d) {

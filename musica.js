@@ -1,14 +1,9 @@
 /*
  * DownQMusic en la web: widget de OBS «Qué suena» (obs-musica.html) con la canción de Spotify o YouTube Music.
  *
- * No se vincula ninguna cuenta: avisa de lo que suena un «puente» que corre en el ordenador del jugador
- * (POST /api/musica/estado):
- *   - el DownQ Client: lee Spotify o YouTube Music del control multimedia de Windows y avisa con la clave personal
- *     de SERF SHELLS que el jugador ya pegó en él.
- *   - la app DownQMusic de Linux: ./start.sh --web https://<web> --clave <clave de música>
- *
- * La clave de música (musica.json del volumen, aparte de torneo.json) solo sirve para decir qué suena: si se filtra,
- * el jugador la cambia desde la web.
+ * No se vincula ninguna cuenta: lo manda el DownQ Client del jugador, que lee Spotify o YouTube Music del control
+ * multimedia de Windows y avisa (POST /api/musica/estado) con la clave personal de SERF SHELLS que ya tiene.
+ * Todo va en memoria: si nadie avisa en 20 s, el widget se esconde.
  */
 "use strict";
 const fs = require("node:fs");
@@ -22,37 +17,14 @@ const TXT = 300;
 module.exports = function createMusica({ dataDir, getPlayers, send, readBody }) {
   const FILE = path.join(dataDir, "musica.json");
   const fail = (status, msg) => Object.assign(new Error(msg), { status });
-  const newKey = () => crypto.randomBytes(24).toString("base64url");
 
-  let store = readStore(); // { jugadores: { [id]: { clave } } }
-  const puente = new Map(); // jugadorId -> { track, at, origen, art: { buf, type, hash } } (en memoria)
-
-  function readStore() {
-    try {
-      const d = JSON.parse(fs.readFileSync(FILE, "utf8"));
-      const jugadores = {};
-      // Solo la clave: lo que quedara de versiones anteriores (tokens de Spotify) se descarta
-      for (const [id, x] of Object.entries(d.jugadores || {})) if (x && x.clave) jugadores[id] = { clave: x.clave };
-      return { jugadores };
-    } catch { return { jugadores: {} }; }
-  }
-  function save() {
-    fs.mkdirSync(dataDir, { recursive: true });
-    const tmp = FILE + ".tmp";
-    fs.writeFileSync(tmp, JSON.stringify(store, null, 2), { mode: 0o600 });
-    fs.renameSync(tmp, FILE);
-  }
-  // Reescribe el archivo si traía datos viejos
-  try { if (JSON.parse(fs.readFileSync(FILE, "utf8")).app !== undefined) save(); } catch { /* sin archivo */ }
+  const puente = new Map(); // jugadorId -> { track, at, origen, art: { buf, type, hash } }
+  // musica.json era de versiones anteriores (claves de música y tokens de Spotify): ya no se usa
+  try { fs.rmSync(FILE, { force: true }); } catch { /* sin permiso: da igual */ }
 
   const players = () => getPlayers();
   const bearer = req => (req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
   const isKey = k => typeof k === "string" && k.length >= 32;
-  function datos(j) {
-    let d = store.jugadores[j.id];
-    if (!d) { d = store.jugadores[j.id] = { clave: newKey() }; save(); }
-    return d;
-  }
   function byPlayerKey(req) {
     const k = bearer(req);
     const j = isKey(k) ? players().find(x => x.claveJugador === k) : null;
@@ -64,19 +36,9 @@ module.exports = function createMusica({ dataDir, getPlayers, send, readBody }) 
     if (!j) throw fail(403, "Este enlace ya no vale. Cópialo otra vez de la página «Widgets OBS».");
     return j;
   }
-  // Vale la clave de música (app de Linux) o la personal de SERF SHELLS, que ya tiene el DownQ Client
-  function byMusicKey(k) {
-    if (!isKey(k)) return null;
-    const j = players().find(x => x.claveJugador === k);
-    if (j) return j;
-    for (const p of players()) { const d = store.jugadores[p.id]; if (d && d.clave === k) return p; }
-    return null;
-  }
-  // Dirección pública de la web (para el comando de la app de Linux)
-  function origin(req) {
-    if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/+$/, "");
-    const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() || "http";
-    return proto + "://" + req.headers.host;
+  // El DownQ Client avisa con la clave personal de SERF SHELLS
+  function byClientKey(k) {
+    return isKey(k) ? players().find(x => x.claveJugador === k) || null : null;
   }
 
   /* ------------------------------------------------------ qué suena */
@@ -109,14 +71,14 @@ module.exports = function createMusica({ dataDir, getPlayers, send, readBody }) 
   }
 
   async function push(req, res) {
-    const j = byMusicKey(bearer(req));
-    if (!j) throw fail(401, "Clave de música no válida. Cópiala otra vez de la página «Widgets OBS».");
+    const j = byClientKey(bearer(req));
+    if (!j) throw fail(401, "Clave no válida. Entra otra vez en el DownQ Client con tu enlace de SERF SHELLS.");
     const body = await readBody(req, ART_MAX + 16 * 1024);
     const prev = puente.get(j.id) || {};
     if (prev.at && Date.now() - prev.at < 400) return send(res, 429, { error: "Demasiado seguido" });
     const t = body.title === undefined && body.track !== undefined ? (body.track ? cleanPush(body.track) : null) : cleanPush(body);
     const p = { track: t, at: Date.now(), origen: txt(body.origen).slice(0, 40) || "puente", art: prev.art };
-    // Portada subida (el cliente y la app la tienen en local): se sirve desde aquí
+    // Portada subida (el cliente la tiene en local): se sirve desde aquí
     if (t && typeof body.artData === "string" && body.artData) {
       const m = body.artData.match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
       if (m && m[2].length <= ART_MAX) {
@@ -132,11 +94,9 @@ module.exports = function createMusica({ dataDir, getPlayers, send, readBody }) 
 
   /* ------------------------------------------------------------- rutas */
 
-  function playerView(j, req) {
-    const d = datos(j), p = puente.get(j.id);
+  function playerView(j) {
+    const p = puente.get(j.id);
     return {
-      clave: d.clave,
-      web: origin(req),
       puente: p && Date.now() - p.at < PUENTE_MS ? { origen: p.origen, hace: Date.now() - p.at } : null,
       ahora: actual(j)
     };
@@ -163,17 +123,11 @@ module.exports = function createMusica({ dataDir, getPlayers, send, readBody }) 
       return res.end(p.art.buf);
     }
 
-    // DownQ Client y app de Linux
+    // DownQ Client
     if (route === "POST estado") return push(req, res);
 
     // Página Widgets OBS (con el enlace personal)
-    if (route === "GET yo") return send(res, 200, playerView(byPlayerKey(req), req));
-    if (route === "POST clave") { // cambia la clave de música: la app de Linux con la anterior deja de funcionar
-      const j = byPlayerKey(req);
-      datos(j).clave = newKey(); save();
-      if ((puente.get(j.id) || {}).origen === "app") puente.delete(j.id);
-      return send(res, 200, playerView(j, req));
-    }
+    if (route === "GET yo") return send(res, 200, playerView(byPlayerKey(req)));
     throw fail(404, "No encontrado");
   }
 

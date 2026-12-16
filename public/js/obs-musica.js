@@ -1,5 +1,5 @@
 /* Widget de OBS «Qué suena» (DownQMusic): obs-musica.html#k=CLAVE_OBS.
-   Pide /api/musica/ahora cada 2 s; lo que suena lo manda el DownQ Client del jugador (o la app DownQMusic de Linux).
+   Pide /api/musica/ahora cada 2 s; lo que suena lo manda el DownQ Client del jugador.
    Opciones en la parte de después de #, junto a k:  hide=paused (se oculta al pausar) · art=0 (sin portada)
    · progress=0 (sin barra) · demo=1 (canción inventada si no suena nada: para la vista previa de la web). */
 (function () {
