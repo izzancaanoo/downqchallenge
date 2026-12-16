@@ -8,6 +8,8 @@
  *     esté abierto en algún OBS.
  *   - YouTube Music (y cualquier reproductor de escritorio): no tiene API, así que le avisa un «puente» con la clave
  *     de música del jugador (POST /api/musica/estado):
+ *       · el DownQ Client (lo más fácil: lee Spotify o YouTube Music del control multimedia de Windows y avisa
+ *         con la clave personal de SERF SHELLS que el jugador ya pegó en él; no hay que vincular nada)
  *       · el userscript que sirve /api/musica/script/<clave>/downqmusic.user.js (Tampermonkey en music.youtube.com)
  *       · la app DownQMusic de Linux: ./start.sh --web https://<web> --clave <clave>
  *
@@ -79,8 +81,11 @@ module.exports = function createMusica({ dataDir, getPlayers, send, readBody }) 
     if (!j) throw fail(403, "Este enlace ya no vale. Cópialo otra vez de la página «Widgets OBS».");
     return j;
   }
+  // Vale la clave de música (script y app de Linux) o la personal de SERF SHELLS, que ya tiene el DownQ Client
   function byMusicKey(k) {
     if (!isKey(k)) return null;
+    const j = players().find(x => x.claveJugador === k);
+    if (j) return j;
     for (const j of players()) { const d = store.jugadores[j.id]; if (d && d.clave === k) return j; }
     return null;
   }

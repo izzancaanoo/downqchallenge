@@ -89,15 +89,20 @@
     var base = mus.web + "/api/musica/script/" + mus.clave + "/downqmusic.user.js";
     $("ytInstall").href = base;
     $("appCmd").textContent = "./start.sh --web " + mus.web + " --clave " + mus.clave;
-    if (br) state($("ytState"), br.origen === "app" ? "Conectado con la app" : "Conectado", "is-on");
+    var porCliente = br && br.origen === "cliente";
+    if (porCliente) state($("clState"), "Conectado", "is-on");
+    else state($("clState"), "Sin señal", "");
+    if (br && !porCliente) state($("ytState"), br.origen === "app" ? "Conectado con la app" : "Conectado", "is-on");
     else state($("ytState"), "Sin señal", "");
+    // Si ya se usa otra forma, se deja abierta para verla
+    if ((sp.vinculado || (br && !porCliente)) && !$("musicMore").dataset.auto) { $("musicMore").dataset.auto = "1"; $("musicMore").open = true; }
 
     var on = sp.vinculado || br;
     $("musicState").textContent = now ? (now.status === "Playing" ? "Sonando" : "En pausa") : on ? "Sin música ahora" : "Sin vincular";
     $("musicState").classList.toggle("is-on", Boolean(now && now.status === "Playing"));
     $("musicNow").innerHTML = now
-      ? (now.status === "Playing" ? "Ahora suena" : "En pausa") + " en " + Serf.esc(now.sourceLabel) + ": <b>" + Serf.esc(now.title) + "</b>" + (now.artist ? " · " + Serf.esc(now.artist) : "")
-      : on ? "Dale al play y saldrá aquí en unos segundos." : "";
+      ? (now.status === "Playing" ? "Ahora suena" : "En pausa") + " en " + Serf.esc(now.sourceLabel) + (porCliente ? " (desde el DownQ Client)" : "") + ": <b>" + Serf.esc(now.title) + "</b>" + (now.artist ? " · " + Serf.esc(now.artist) : "")
+      : on ? "Dale al play y saldrá aquí en unos segundos." : "Abre el DownQ Client con tu música elegida y dale al play.";
   }
   function refreshMusic() {
     return api("GET", "api/musica/yo").then(function (d) {
@@ -150,6 +155,7 @@
   // Vuelta de Spotify tras autorizar (o cancelar)
   var back = new URLSearchParams(location.search), scrollMusic = Boolean(back.get("spotify"));
   if (back.get("spotify")) {
+    if ($("musicMore")) $("musicMore").open = true;
     if (back.get("spotify") === "ok") musicMsg("¡Spotify vinculado! Dale al play y saldrá en tu widget.");
     else musicMsg(back.get("msg") || "No se pudo vincular Spotify.", true);
     history.replaceState(null, "", location.pathname + location.hash);

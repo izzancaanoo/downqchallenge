@@ -35,6 +35,9 @@
 .source { --brand: var(--arc); display: grid; gap: 12px; padding: 16px 18px; border-radius: 12px; background: var(--ink); border: 1px solid var(--line-soft); border-left: 3px solid var(--brand); }
 .source--spotify { --brand: #1ed760; }
 .source--ytm { --brand: #ff4e6a; }
+.source--client { --brand: var(--gold); border-color: var(--line); }
+.source__more[open] { display: grid; gap: 14px; }
+.source__more > summary { color: var(--gold); }
 .source__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 .source__head h3 { display: flex; align-items: center; gap: 8px; font: 700 1.05rem/1.2 var(--ui); }
 .source__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 10px var(--brand); }

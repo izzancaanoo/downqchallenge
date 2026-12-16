@@ -91,6 +91,10 @@ El vídeo no se descarga: se ve con el reproductor oficial de Twitch, que solo f
 En «Widgets OBS», cada jugador tiene el widget **Música** (`obs-musica.html#k=<enlace de OBS>`, fuente de 640×160):
 la canción que suena con su portada, la plataforma y la barra de progreso. Se esconde solo cuando no suena nada
 (y también en pausa, con el botón «Copiar enlace (se oculta en pausa)», que añade `&hide=paused`).
+- **DownQ Client** (lo más fácil, sin vincular cuentas): el cliente lee lo que suena en Spotify o YouTube Music con el
+  control multimedia de Windows (Ajustes → Tu música) y lo manda a la web con la clave personal de SERF SHELLS que el
+  jugador ya pegó en él (`src/main/musicWeb.ts` del cliente). Basta con poner el enlace del widget en OBS.
+- Otras formas, para quien no use el cliente (en la página salen plegadas):
 - **Spotify**: el jugador pulsa «Vincular Spotify» y autoriza con su cuenta. Antes, el organizador crea una app en
   [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) (Web API) con la Redirect URI que sale en el panel de
   admin (`https://<web>/api/musica/spotify/callback`) y pega su Client ID y Client Secret en «Spotify para el widget de música»
