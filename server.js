@@ -182,7 +182,7 @@ const musica = createMusica({ dataDir: DATA_DIR, getPlayers: () => DB.jugadores,
 function streamView(j) {
   if (!j.twitch) return null;
   const l = twitch.live(j.twitch);
-  return { canal: j.twitch, directo: Boolean(l), espectadores: l ? l.espectadores : 0, titulo: l ? l.titulo : "" };
+  return { canal: j.twitch, directo: Boolean(l), espectadores: l ? l.espectadores : 0, titulo: l ? l.titulo : "", foto: twitch.foto(j.twitch) };
 }
 
 // Una letra por partida (ver js/rules.js): V/D, o G/P si se jugó con el castigo AEGIS

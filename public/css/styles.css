@@ -802,6 +802,8 @@ body.revealed .crest { animation: crest-in 1.2s cubic-bezier(.2,1.2,.3,1) backwa
 .emblem--lg span { font-size: 1.25rem; }
 .podium__card.p1 .emblem--lg { width: 88px; height: 88px; }
 .player .emblem--player { width: 40px; height: 40px; }
+/* Foto de Twitch dentro del hexágono, tapando la inicial (que queda debajo por si no carga) */
+.emblem__foto { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: cover; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 
 /* ---------- Ladder table ---------- */
 .table-wrap {

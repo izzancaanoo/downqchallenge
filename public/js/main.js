@@ -52,7 +52,10 @@
   }
   function playerBadge(t) {
     var c = PLACE_COLOR[t.pos - 1] || "#e2b65c";
-    return '<span class="emblem emblem--player" style="--tc:' + c + '" aria-hidden="true"><span>' + esc(initial(t.nombre)) + "</span></span>";
+    // La foto de su canal de Twitch; sin canal (o si no carga), la inicial
+    var foto = t.twitch && t.twitch.foto;
+    var img = foto ? '<img class="emblem__foto" src="' + esc(foto) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "";
+    return '<span class="emblem emblem--player" style="--tc:' + c + '" aria-hidden="true"><span>' + esc(initial(t.nombre)) + "</span>" + img + "</span>";
   }
   // Con servidor, el nombre lleva a su perfil en el buscador de jugadores
   function profileLink(t, html) {
