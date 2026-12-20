@@ -7,8 +7,8 @@
  * - Sin conexión, la app abre igual y avisa de que no puede actualizar los datos.
  */
 /* global self, caches */
-const VERSION = "e1b86929a537";
-const ARCHIVOS = ["assets/index-6nU4b91M.js","assets/index-KdoCT-E_.css","fuentes/chakra-petch-500.woff2","fuentes/chakra-petch-600.woff2","fuentes/chakra-petch-700.woff2","fuentes/cinzel.woff2","fuentes/inter.woff2","iconos/apple-touch-icon.png","iconos/icono-192.png","iconos/icono-512.png","iconos/icono-maskable-512.png","img/campeon-giiliaras.jpg","img/mark.svg","img/serf-shell.svg","index.html","licencias/MIT-Preact.txt","licencias/OFL-ChakraPetch.txt","licencias/OFL-Cinzel.txt","licencias/OFL-Inter.txt","manifest.json"];
+const VERSION = "f3cda5211eee";
+const ARCHIVOS = ["assets/index-Bozocmpd.css","assets/index-DHzsrAoo.js","fuentes/chakra-petch-500.woff2","fuentes/chakra-petch-600.woff2","fuentes/chakra-petch-700.woff2","fuentes/cinzel.woff2","fuentes/inter.woff2","iconos/apple-touch-icon.png","iconos/icono-192.png","iconos/icono-512.png","iconos/icono-maskable-512.png","img/borrut-shell.svg","img/campeon-giiliaras.jpg","img/mark.svg","img/serf-shell.svg","index.html","licencias/MIT-Preact.txt","licencias/OFL-ChakraPetch.txt","licencias/OFL-Cinzel.txt","licencias/OFL-Inter.txt","manifest.json"];
 const CACHE = "ddq-carcasa-" + VERSION;
 const BASE = new URL("./", self.registration.scope).pathname; // "/app/"
 
