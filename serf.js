@@ -20,7 +20,8 @@
  *   una sola vez por lanzamiento; server.js se lo pasa a DownQClipper, que clipea el directo de quien la recibe.
  * - Castigos de PRZPOINTS: si el nombre empieza por un número con signo («-50», «+30 PRZPOINTS»), se suman o
  *   restan al momento en vez de quedar activo. Se guardan como una «partida» con puntos: n (ver rules.js).
- * - Reparto diario: cada día a las 12:00 de Madrid todos los jugadores reciben una concha (hasta MAX_SHELLS).
+ * - Reparto diario: cada día del torneo (entre DB.config.inicio y fin) a las 12:00 de Madrid todos los jugadores
+ *   reciben una concha (hasta MAX_SHELLS). El primer día, si empieza más tarde de las 12, se da al empezar.
  *   DB.serf.ultimoReparto guarda el día del último, así no se repite al reiniciar y, si el servidor estaba
  *   apagado a esa hora, se hace al arrancar.
  * - Castigos que se quitan solos (reglaDe): con las partidas que encuentra Riot se comprueba si se han cumplido
@@ -352,6 +353,9 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     // La primera vez, si ya han pasado las 12, el primer reparto es mañana
     if (!DB.serf.ultimoReparto) { DB.serf.ultimoReparto = hora >= HORA_REPARTO ? dia : "-"; save(); }
     if (hora < HORA_REPARTO || DB.serf.ultimoReparto === dia) return;
+    // Solo mientras dura el torneo
+    const ahora = Date.now();
+    if (!(ahora >= Date.parse(DB.config.inicio) && ahora <= Date.parse(DB.config.fin))) return;
     DB.serf.ultimoReparto = dia;
     for (const j of DB.jugadores) j.shells = Math.min(MAX_SHELLS, (j.shells || 0) + 1);
     save();
