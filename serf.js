@@ -20,6 +20,9 @@
  *   una sola vez por lanzamiento; server.js se lo pasa a DownQClipper, que clipea el directo de quien la recibe.
  * - Castigos de PRZPOINTS: si el nombre empieza por un número con signo («-50», «+30 PRZPOINTS»), se suman o
  *   restan al momento en vez de quedar activo. Se guardan como una «partida» con puntos: n (ver rules.js).
+ * - Reparto diario: cada día a las 12:00 de Madrid todos los jugadores reciben una concha (hasta MAX_SHELLS).
+ *   DB.serf.ultimoReparto guarda el día del último, así no se repite al reiniciar y, si el servidor estaba
+ *   apagado a esa hora, se hace al arrancar.
  * - Castigos que se quitan solos (reglaDe): con las partidas que encuentra Riot se comprueba si se han cumplido
  *   (campeón o rol que tocó, partidas sin Destello) y, al llegar a las que pide su descripción, se quitan.
  *   Los que no se pueden comprobar (Comentarista, Karaoke…) los quita el admin.
@@ -30,6 +33,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const MAX_SHELLS = 99;
+const HORA_REPARTO = 12; // cada día a esta hora (de Madrid) todos reciben una concha
 const MAX_CASTIGOS = 16;
 const MAX_STREAMS = 12; // conexiones de OBS abiertas a la vez por jugador
 const MAX_ACTIVOS = 10; // castigos activos por jugador
@@ -334,6 +338,27 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
 
   // Mantiene vivas las conexiones a través de proxies
   setInterval(() => { for (const c of streams) c.res.write(": sigue\n\n"); }, 20e3).unref();
+
+  /* ------------------------------------------------------ reparto diario */
+
+  const madrid = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+  function hoyEnMadrid() {
+    const p = Object.fromEntries(madrid.formatToParts(new Date()).map(x => [x.type, x.value]));
+    return { dia: p.year + "-" + p.month + "-" + p.day, hora: Number(p.hour) };
+  }
+  function repartoDiario() {
+    if (!DB.serf) return;
+    const { dia, hora } = hoyEnMadrid();
+    // La primera vez, si ya han pasado las 12, el primer reparto es mañana
+    if (!DB.serf.ultimoReparto) { DB.serf.ultimoReparto = hora >= HORA_REPARTO ? dia : "-"; save(); }
+    if (hora < HORA_REPARTO || DB.serf.ultimoReparto === dia) return;
+    DB.serf.ultimoReparto = dia;
+    for (const j of DB.jugadores) j.shells = Math.min(MAX_SHELLS, (j.shells || 0) + 1);
+    save();
+    console.log("SERF SHELLS: +1 concha a " + DB.jugadores.length + " jugadores (" + dia + ")");
+  }
+  setTimeout(repartoDiario, 0);
+  setInterval(repartoDiario, 60e3).unref();
 
   /* -------------------------------------------------------------- audio */
 
