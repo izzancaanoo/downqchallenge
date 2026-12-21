@@ -14,7 +14,7 @@
  *     «Reverse» -> como la carta del UNO: a quien le llega no le toca nada y la concha vuelve a quien la lanzó,
  *                  que gira su propia ruleta (sin Reverse) sin gastar conchas
  * - BORRUT SHELL (DB.serf.borrut): concha legendaria dorada que solo se lanza una vez en todo el torneo. La lanza
- *   alguien que no juega (Arnau 51) con su propio enlace (borrut.clave). Su ruleta tiene castigos fuertes y un
+ *   alguien que no juega (Arnau 51) con su propio enlace (borrut.clave). La animación sale en los OBS de todos. Su ruleta tiene castigos fuertes y un
  *   premio que suma PRZPOINTS (DB.config.puntos.premio): se guarda como una «partida» con premio: true.
  * - Clips: cuando un OBS enseña el resultado de la ruleta, avisa (POST obs/resultado) y se llama a onResultado
  *   una sola vez por lanzamiento; server.js se lo pasa a DownQClipper, que clipea el directo de quien la recibe.
@@ -126,6 +126,7 @@ const POSICIONES = "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-cl
 const ROLES = [["Top", "top", "TOP"], ["Jungla", "jungle", "JUNGLE"], ["Mid", "middle", "MIDDLE"], ["ADC", "bottom", "BOTTOM"], ["Support", "utility", "UTILITY"]]
   .map(([nombre, icono, posicion]) => ({ nombre, imagen: POSICIONES + icono + ".png", posicion }));
 const RULETA_CAMPEONES = 12;
+const ESPECTADOR_MS = 3 * 60e3; // si el OBS de otro jugador se reconecta en este rato, la BORRUT SHELL le sale igual
 const MAX_BORRUT = 11; // castigos de la BORRUT SHELL, más el premio
 const BORRUT_CASTIGOS = [
   ["Solo un campeón", "Juega tu siguiente partida con el campeón que peor se te da (lo elige el chat)."],
@@ -281,6 +282,14 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   }
   const clients = jugadorId => [...streams].filter(c => c.jugador === jugadorId);
   const emit = (jugadorId, tipo, datos) => clients(jugadorId).forEach(c => emitTo(c, tipo, datos));
+  // La animación de la BORRUT SHELL sale en los OBS de todos; lo demás, solo en los de quien la recibe
+  const emitLaunch = (l, tipo, datos) => (l.borrut ? [...streams] : clients(l.a.id)).forEach(c =>
+    emitTo(c, tipo, tipo === "lanzamiento" && c.jugador !== l.a.id ? Object.assign({ espectador: true }, datos) : datos));
+  // OBS de otros jugadores que ya la han enseñado entera (solo en memoria: se repone durante unos minutos)
+  const espectadores = new Set(); // "lanzamiento|jugador|obs"
+  const espectadorKey = (l, jugadorId, obs) => l.id + "|" + jugadorId + "|" + obs;
+  const pendingAsSpectator = (l, jugadorId, obs) => l.borrut && l.a.id !== jugadorId &&
+    Date.now() - l.fecha < ESPECTADOR_MS && !espectadores.has(espectadorKey(l, jugadorId, obs));
   const connected = jugadorId => new Set(clients(jugadorId).map(c => c.obs)).size;
 
   // Identificador de cada OBS. Sin él (OBS sin almacenamiento o página antigua) se comparte uno común
@@ -389,7 +398,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   function sendAudio(req, res, id, clave) {
     const l = throwById(id);
     const j = byObsKey(clave);
-    if (!isAdmin(req) && !(j && j.id === l.a.id)) throw fail(403, "Sin permiso");
+    if (!isAdmin(req) && !(j && (l.borrut || j.id === l.a.id))) throw fail(403, "Sin permiso");
     let buf = null;
     if (l.audio) { try { buf = fs.readFileSync(audioFile(l)); } catch {} }
     if (!buf) throw fail(404, "Este lanzamiento no tiene audio");
@@ -518,7 +527,7 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       target.partidas.push({ id: "premio-" + l.id, premio: true, win: false, fecha: Date.now(), origen: "premio" });
     } else give(target, l, resultadoDe(sorteo));
     save();
-    emit(target.id, "lanzamiento", obsEvent(l));
+    emitLaunch(l, "lanzamiento", obsEvent(l));
     return send(res, 201, { id: l.id, yo: borrutMe() });
   }
 
@@ -656,7 +665,11 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
   // Deja de estar activo y, si su animación estaba saliendo o por salir en algún OBS, se corta
   function deactivate(a) {
     DB.serf.activos = DB.serf.activos.filter(x => x !== a);
-    if (a.lanzamiento) emit(a.jugador, "cancelado", { id: a.lanzamiento });
+    if (a.lanzamiento) {
+      const l = DB.serf.lanzamientos.find(x => x.id === a.lanzamiento);
+      if (l) emitLaunch(l, "cancelado", { id: l.id });
+      else emit(a.jugador, "cancelado", { id: a.lanzamiento });
+    }
     sendActive(a.jugador);
   }
 
@@ -692,6 +705,9 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
     DB.serf.lanzamientos
       .filter(l => l.a.id === jugador.id && pendingFor(l, obs))
       .forEach(l => emitTo(client, "lanzamiento", obsEvent(l)));
+    DB.serf.lanzamientos
+      .filter(l => pendingAsSpectator(l, jugador.id, obs))
+      .forEach(l => emitTo(client, "lanzamiento", Object.assign({ espectador: true }, obsEvent(l))));
   }
 
   /* --------------------------------------------------------- rutas web */
@@ -726,6 +742,10 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
       const body = await readBody(req);
       const jugador = requireObs(body.k);
       const l = throwById(body.id), obs = obsId(body.o);
+      if (l.borrut && l.a.id !== jugador.id) {
+        espectadores.add(espectadorKey(l, jugador.id, obs));
+        return send(res, 200, { ok: true });
+      }
       if (l.a.id !== jugador.id) throw fail(403, "Sin permiso");
       if (!seen(l, obs) && Object.keys(l.vistos).length < 30) {
         l.vistos[obs] = Date.now();
@@ -906,13 +926,13 @@ module.exports = function createSerf({ DB, save, send, readBody, isAdmin, badReq
           if (t) t.partidas = t.partidas.filter(m => m.id !== "premio-" + x.id && m.id !== "puntos-" + x.id);
           const ax = activeOf(x);
           if (ax) deactivate(ax);
-          else if (x.a.id) emit(x.a.id, "cancelado", { id: x.id });
+          if (x.a.id) emitLaunch(x, "cancelado", { id: x.id });
         }
         return done();
       }
       if (sub === "audio" && method === "DELETE") {
         deleteAudio(l);
-        emit(l.a.id, "silenciar", { id: l.id });
+        emitLaunch(l, "silenciar", { id: l.id });
         return done();
       }
     }

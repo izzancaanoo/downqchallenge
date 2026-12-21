@@ -65,7 +65,7 @@
   }
   // Avisa de que acaba de salir el resultado de la ruleta: la web pide el clip del directo (una vez, sin insistir)
   function resultado(ev) {
-    if (DEMO || ev.prueba) return;
+    if (DEMO || ev.prueba || ev.espectador) return; // solo se clipea el directo de quien la recibe
     fetch("api/serf/obs/resultado", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k: KEY, o: OBS, id: ev.id })
     }).catch(function () {});
