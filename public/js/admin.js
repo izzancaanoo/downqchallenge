@@ -101,6 +101,7 @@
     renderKey(s.clave);
     renderTwitch(s.twitch);
     renderClipper(s.clipper);
+    renderRecops(s.recopilatorios);
     $("syncStatus").textContent = s.sincronizando ? "Buscando partidas ahora mismo…"
       : s.sincronizado ? "Última búsqueda: " + fmtDate.format(new Date(s.sincronizado)) : "Todavía no se ha buscado ninguna partida.";
     $("syncError").hidden = !s.ultimoError;
@@ -214,6 +215,25 @@
       .catch(function (err) { if (err.status === 401) show("login"); else toast(err.message, true); })
       .finally(function () { busy(btn, false); });
   });
+
+  /* ---------- Recopilatorio diario ---------- */
+
+  function renderRecops(r) {
+    $("recopMax").textContent = r.guardar;
+    $("recopStatus").innerHTML = !r.configurado ? '<b class="bad">Sin conectar.</b> Falta la variable <code>RECOPILATORIO_SECRET</code>.'
+      : r.videos.length ? "" : "Todavía no hay ningún recopilatorio.";
+    $("recopStatus").hidden = !$("recopStatus").innerHTML;
+    $("recops").innerHTML = r.videos.map(function (v) {
+      var dia = new Date(v.dia + "T12:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+      var dura = Math.floor(v.segundos / 60) + ":" + String(v.segundos % 60).padStart(2, "0");
+      return '<article class="recop"><div class="recop__top"><div><h3>' + esc(dia) + '</h3><p class="status__line">' +
+        v.clips.length + (v.clips.length === 1 ? " clip" : " clips") + " de " + v.revisados + " · " + dura + " min · " + Math.round(v.bytes / 1e6) + " MB</p></div>" +
+        '<a class="btn btn--gold btn--sm" href="api/admin/recopilatorios/' + esc(v.dia) + '" download>Descargar vídeo</a></div>' +
+        "<details><summary>Ver qué clips lleva</summary><ol>" + v.clips.map(function (c) {
+          return "<li><b>" + esc(c.streamer) + "</b> · " + esc(c.titulo) + ' <span class="hint">' + esc(c.nota) + "/10 · " + esc(c.motivo) + "</span></li>";
+        }).join("") + "</ol></details></article>";
+    }).join("");
+  }
 
   function clipperBadge(p) {
     if (!p.clipper) return "";

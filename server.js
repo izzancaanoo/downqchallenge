@@ -21,6 +21,7 @@ const createSerf = require("./serf.js");
 const createTwitch = require("./twitch.js");
 const createClipper = require("./clipper.js");
 const createMusica = require("./musica.js");
+const createRecopilatorio = require("./recopilatorio.js");
 
 const ROOT = __dirname;
 const WEB = path.join(ROOT, "public");
@@ -178,6 +179,9 @@ const clipper = createClipper({
 // DownQMusic: widget de OBS con la canción que suena en el DownQ Client de cada jugador (ver musica.js)
 const musica = createMusica({ dataDir: DATA_DIR, getPlayers: () => DB.jugadores, send, readBody });
 
+// Vídeo diario con los mejores clips, que se descarga desde el panel (ver recopilatorio.js)
+const recopilatorio = createRecopilatorio({ dataDir: DATA_DIR, send });
+
 // Lo que se enseña del directo de un jugador: null si no tiene canal
 function streamView(j) {
   if (!j.twitch) return null;
@@ -258,6 +262,7 @@ function adminView() {
     clave: keyInfo(),
     twitch: twitch.adminView(),
     clipper: clipper.adminView(),
+    recopilatorios: recopilatorio.adminView(),
     riotClave: keyState,
     region: RIOT_REGION,
     cadaMinutos: SYNC_MINUTES,
@@ -935,6 +940,8 @@ async function handleApi(req, res, pathname) {
     return send(res, status, body);
   }
 
+  if (pathname === "/api/recopilatorios/subir" && method === "POST") return recopilatorio.subir(req, res);
+
   if (pathname === "/api/cliente" && method === "GET") {
     try { return send(res, 200, await latestClient()); }
     catch { return send(res, 502, { error: "No se pudo consultar la última versión", releases: CLIENT_RELEASES }); }
@@ -1038,6 +1045,8 @@ async function handleApi(req, res, pathname) {
     await clipper.refresh();
     return send(res, 200, { estado: adminView() });
   }
+
+  if (parts[0] === "recopilatorios" && parts.length === 2 && method === "GET") return recopilatorio.descargar(req, res, parts[1]);
 
   if (parts[0] === "sync" && method === "POST") {
     try {
@@ -1160,6 +1169,9 @@ function startSyncLoop() {
   setTimeout(run, 3000);
   syncTimer = setInterval(run, SYNC_MINUTES * 60e3);
 }
+
+// Por defecto Node corta a los 5 min, y el recopilatorio puede tardar más en subir
+server.requestTimeout = 15 * 60e3;
 
 server.on("error", e => {
   if (e.code === "EADDRINUSE") {

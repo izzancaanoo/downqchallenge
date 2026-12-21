@@ -87,6 +87,13 @@ El vídeo no se descarga: se ve con el reproductor oficial de Twitch, que solo f
   Hace falta que el jugador tenga su canal de Twitch puesto y el bot activo en él.
 - El código está en `clipper.js`, y la portada en `public/js/clips.js`.
 
+## Recopilatorio diario
+Cada noche a las 00:00, `../RevisionClips/recopilatorio.py` monta en el ordenador del admin un vídeo con los mejores clips del
+día y lo sube aquí. Se descarga en el panel de admin, «Recopilatorio diario» (hace falta haber iniciado sesión).
+- **Variable** `RECOPILATORIO_SECRET` (`openssl rand -hex 32`), con el mismo valor en `../RevisionClips/.env`.
+- Los vídeos van a `data/recopilatorios/`. Como el volumen es pequeño y si se llena el torneo deja de guardarse, solo se
+  quedan los 2 últimos y no se acepta uno que deje menos de 60 MB libres. El código está en `recopilatorio.js`.
+
 ## Widget de música (DownQMusic)
 En «Widgets OBS», cada jugador tiene el widget **Música** (`obs-musica.html#k=<enlace de OBS>`, fuente de 640×160):
 la canción que suena con su portada, la plataforma y la barra de progreso. Se esconde solo cuando no suena nada
