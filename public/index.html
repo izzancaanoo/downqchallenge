@@ -322,7 +322,16 @@
           </label>
         </div>
       </div>
-      <p class="clips__lead">Los saca solo <b>DownQClipper</b>, nuestro bot de Twitch. Con el <b>DownQ Client</b> abierto, clipea el directo del jugador unos segundos después de cada triple kill, quadrakill o pentakill, robo de Barón, dragón o Heraldo, ace, primera sangre o racha de muertes.</p>
+      <!-- Mejores momentos: un <figure class="resumen"> por día, el más reciente primero -->
+      <div class="resumenes">
+        <figure class="resumen">
+          <figcaption class="trailer__label">Mejores momentos · Día 1</figcaption>
+          <div class="trailer__frame">
+            <iframe src="https://www.youtube-nocookie.com/embed/kSF6Zh3D8H8?rel=0" title="Mejores momentos del DownQChallenge, día 1" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+          </div>
+        </figure>
+      </div>
+      <p class="clips__lead">Los clips los saca solo <b>DownQClipper</b>, nuestro bot de Twitch. Con el <b>DownQ Client</b> abierto, clipea el directo del jugador unos segundos después de cada triple kill, quadrakill o pentakill, robo de Barón, dragón o Heraldo, ace, primera sangre o racha de muertes.</p>
       <div class="clips__grid" id="clipsGrid"></div>
       <div class="clips__more"><button type="button" class="btn btn--ghost btn--sm" id="clipsMore" hidden>Ver más clips</button></div>
       <p class="clips__empty" id="clipsEmpty" hidden>Todavía no hay clips. Aquí irán las mejores jugadas (y los peores fails) del torneo.</p>
