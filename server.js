@@ -439,7 +439,10 @@ async function doAdoptKey() {
       idsEpoch++;
       memo.clear();
       fs.rmSync(MATCH_DIR, { recursive: true, force: true });
-      DB.jugadores.forEach(j => { j.puuid = null; });
+      DB.jugadores.forEach(j => {
+        j.puuid = null;
+        for (const a of j.cuentasAnteriores || []) { a.puuid = null; a.cerrada = false; } // la próxima búsqueda las vuelve a vincular
+      });
       if (linked) console.log("La clave es de otra aplicación de Riot: se vuelven a vincular las cuentas.");
     }
     DB.huellaClave = keyPrint(key);
@@ -482,12 +485,34 @@ function sync() {
   return syncing;
 }
 
-// Consulta Riot sin tocar DB; devuelve lo encontrado para mezclarlo al final
-async function scanPlayer(snapshot, startSec, endSec) {
+// Una partida empezada con la cuenta anterior puede terminar (y salir en Riot) después del cambio de cuenta
+const MARGEN_CUENTA = 2 * 3600e3;
+
+/*
+ * Consulta Riot sin tocar DB; devuelve lo encontrado para mezclarlo al final.
+ * Si al jugador le han cambiado la cuenta, la nueva cuenta desde el cambio (j.desde) y las anteriores
+ * (j.cuentasAnteriores) hasta el suyo, por si les quedaba alguna partida sin recoger.
+ */
+async function scanPlayer(snapshot, ini, fin) {
   const puuid = snapshot.puuid || await resolvePuuid(snapshot.riotId);
-  const found = { puuid, nuevas: [], ignoradas: [] };
+  const found = { puuid, nuevas: [], ignoradas: [], anteriores: [], errores: [] };
   const known = new Set(snapshot.partidas.map(m => m.id).concat(snapshot.ignoradas || []));
-  const candidates = (await matchIds(puuid, startSec, endSec)).filter(id => !known.has(id));
+  await scanAccount(puuid, Math.max(ini, snapshot.desde || 0), fin, known, found);
+  for (const a of snapshot.cuentasAnteriores || []) {
+    if (a.cerrada) continue;
+    try {
+      const cerrada = Date.now() > a.hasta + MARGEN_CUENTA; // ya no puede faltar nada: no se vuelve a preguntar
+      const anterior = a.puuid || await resolvePuuid(a.riotId);
+      await scanAccount(anterior, Math.max(ini, a.desde || 0), Math.min(fin, a.hasta), known, found);
+      found.anteriores.push({ hasta: a.hasta, puuid: anterior, cerrada });
+    } catch (e) { found.errores.push(a.riotId + " (cuenta anterior de " + snapshot.riotId + "): " + e.message); }
+  }
+  return found;
+}
+
+async function scanAccount(puuid, desde, hasta, known, found) {
+  if (desde >= hasta) return;
+  const candidates = (await matchIds(puuid, Math.floor(desde / 1000), Math.floor(hasta / 1000))).filter(id => !known.has(id));
 
   for (const id of candidates) {
     const m = await getMatch(id);
@@ -504,7 +529,6 @@ async function scanPlayer(snapshot, startSec, endSec) {
       campeonId: me.championId, campeon: me.championName, posicion: me.teamPosition || "", hechizos: [me.summoner1Id, me.summoner2Id]
     });
   }
-  return found;
 }
 
 async function doSync() {
@@ -521,12 +545,14 @@ async function doSync() {
     save();
     return { nuevas: 0, mensaje: "El reto todavía no ha empezado: no hay partidas que buscar." };
   }
-  const startSec = Math.floor(ini / 1000), endSec = Math.floor(Math.min(now, fin) / 1000);
-
   const results = [];
   const errors = [];
   for (const j of DB.jugadores.map(x => JSON.parse(JSON.stringify(x)))) {
-    try { results.push({ id: j.id, riotId: j.riotId, found: await scanPlayer(j, startSec, endSec) }); }
+    try {
+      const found = await scanPlayer(j, ini, Math.min(now, fin));
+      results.push({ id: j.id, riotId: j.riotId, desde: j.desde, found });
+      errors.push(...found.errores);
+    }
     catch (e) { errors.push(j.riotId + ": " + e.message); }
   }
 
@@ -535,10 +561,14 @@ async function doSync() {
   // Mezcla en el estado actual (puede haber cambiado mientras se consultaba Riot)
   const before = positions();
   let nuevas = 0;
-  for (const { id, riotId, found } of results) {
+  for (const { id, riotId, desde, found } of results) {
     const j = DB.jugadores.find(x => x.id === id);
-    if (!j || j.riotId !== riotId) continue; // le han cambiado el Riot ID mientras tanto: eran partidas de otra cuenta
+    if (!j || j.riotId !== riotId || j.desde !== desde) continue; // le han cambiado la cuenta mientras tanto: lo recoge la próxima búsqueda
     if (!j.puuid) j.puuid = found.puuid;
+    for (const { hasta, puuid, cerrada } of found.anteriores) {
+      const a = (j.cuentasAnteriores || []).find(x => x.hasta === hasta);
+      if (a) Object.assign(a, { puuid, cerrada });
+    }
     const have = new Set(j.partidas.map(m => m.id).concat(j.ignoradas));
     const added = found.nuevas.filter(m => !have.has(m.id));
     for (const m of added) { j.partidas.push(m); nuevas++; }
@@ -569,12 +599,15 @@ function useAegis(j, added) {
 
 function findRegistered(riotId) {
   const key = riotId.toLowerCase();
-  return DB.jugadores.find(j => j.riotId.toLowerCase() === key) || null;
+  return DB.jugadores.find(j => j.riotId.toLowerCase() === key) ||
+    // Los enlaces con una cuenta anterior llevan al mismo jugador
+    DB.jugadores.find(j => (j.cuentasAnteriores || []).some(a => a.riotId.toLowerCase() === key)) || null;
 }
 
-// Riot ID en minúsculas -> nombre en el torneo
+// Riot ID en minúsculas -> nombre en el torneo. También con las cuentas anteriores, que salen en sus partidas viejas
 function registeredNames() {
-  return new Map(DB.jugadores.map(j => [j.riotId.toLowerCase(), displayName(j)]));
+  const anteriores = DB.jugadores.flatMap(j => (j.cuentasAnteriores || []).map(a => [a.riotId.toLowerCase(), displayName(j)]));
+  return new Map(anteriores.concat(DB.jugadores.map(j => [j.riotId.toLowerCase(), displayName(j)])));
 }
 
 // Situación del jugador en el torneo y lo que dio cada partida suya
@@ -593,9 +626,10 @@ function tournamentInfo(j) {
   };
 }
 
-function summarizeMatch(m, puuid, deltas, inscritos) {
+// puuids: la cuenta del jugador y, si ha tenido otras en el torneo, también las anteriores
+function summarizeMatch(m, puuids, deltas, inscritos) {
   const info = m.info;
-  const me = info.participants.find(x => x.puuid === puuid);
+  const me = info.participants.find(x => puuids.includes(x.puuid));
   if (!me) return null;
   const teamKills = info.participants.filter(x => x.teamId === me.teamId).reduce((n, x) => n + x.kills, 0);
   const part = x => {
@@ -603,7 +637,7 @@ function summarizeMatch(m, puuid, deltas, inscritos) {
     const nombre = x.riotIdGameName || x.summonerName || "";
     const tag = x.riotIdTagline || "";
     return {
-      nombre, tag, yo: x.puuid === puuid,
+      nombre, tag, yo: x === me,
       inscrito: Boolean(tag) && inscritos.has((nombre + "#" + tag).toLowerCase()),
       apodo: (tag && inscritos.get((nombre + "#" + tag).toLowerCase())) || null,
       campeonId: x.championId, campeon: x.championName, nivel: x.champLevel, posicion: x.teamPosition || "",
@@ -677,14 +711,15 @@ async function playerProfile(riotId, filtro, inicio) {
     return e ? { tier: e.tier, rank: e.rank, lp: e.leaguePoints, v: e.wins, d: e.losses } : null;
   };
   const inscritos = registeredNames();
-  const name = cuenta ? { nombre: cuenta.gameName, tag: cuenta.tagLine } : splitRiotId(riotId);
+  const puuids = [puuid].concat(((reg && reg.cuentasAnteriores) || []).map(a => a.puuid).filter(Boolean));
+  const name = cuenta ? { nombre: cuenta.gameName, tag: cuenta.tagLine } : splitRiotId(reg ? reg.riotId : riotId);
   return {
     apodo: reg ? displayName(reg) : null,
     cuenta: { nombre: name.nombre || name.gameName, tag: name.tag || name.tagLine, nivel: invocador ? invocador.summonerLevel : null, icono: invocador ? invocador.profileIconId : null },
     rangos: { solo: rango("RANKED_SOLO_5x5"), flex: rango("RANKED_FLEX_SR") },
     torneo: torneo && Object.assign({}, torneo, { deltas: undefined, partidasTorneo: undefined }),
     filtro, inicio, hayMas,
-    partidas: partidas.filter(Boolean).map(m => summarizeMatch(m, puuid, torneo && torneo.deltas, inscritos)).filter(Boolean)
+    partidas: partidas.filter(Boolean).map(m => summarizeMatch(m, puuids, torneo && torneo.deltas, inscritos)).filter(Boolean)
   };
 }
 
@@ -1095,6 +1130,7 @@ async function handleApi(req, res, pathname) {
         return t >= ini && t <= fin;
       });
       quitadas += antes - j.partidas.length;
+      for (const a of j.cuentasAnteriores || []) a.cerrada = false; // que también se busquen en ellas las del nuevo plazo
     }
     save();
     return send(res, 200, { quitadas, estado: adminView() });
@@ -1114,11 +1150,17 @@ async function handleApi(req, res, pathname) {
       const input = await readPlayerInput(await readBody(req), findPlayer(id));
       const j = findPlayer(id); // puede haberse borrado mientras se consultaba Riot
       if (j.riotId.toLowerCase() !== input.riotId.toLowerCase()) {
-        // Otra cuenta: las partidas de Riot eran de la anterior. Las manuales, los enlaces y las conchas se quedan
-        const quitadas = j.partidas.filter(m => m.origen === "riot").length;
-        j.partidas = j.partidas.filter(m => m.origen !== "riot");
-        j.ignoradas = [];
-        if (quitadas) input.avisos.push("Se han quitado " + quitadas + " partidas de la cuenta anterior; la próxima búsqueda traerá las de la nueva.");
+        // Si es la misma cuenta con otro nombre (mismo PUUID) no hay nada que cambiar. Si es otra, el jugador sigue
+        // donde estaba: conserva todo y la nueva cuenta desde ahora. Sin partidas de Riot no hay nada que continuar
+        // (será una errata al inscribirlo): la nueva cuenta desde el principio
+        const mismaCuenta = j.puuid && j.puuid === input.puuid;
+        const conservadas = j.partidas.filter(m => m.origen === "riot").length;
+        if (!mismaCuenta && conservadas) {
+          const ahora = Date.now();
+          j.cuentasAnteriores = (j.cuentasAnteriores || []).concat({ riotId: j.riotId, puuid: j.puuid || null, desde: j.desde || null, hasta: ahora, cerrada: false });
+          j.desde = ahora;
+          input.avisos.push("Cuenta cambiada: conserva sus partidas y sus PRZPOINTS, y desde ahora cuentan las que empiece con " + input.riotId + ".");
+        }
       }
       j.riotId = input.riotId;
       j.nombre = input.nombre;

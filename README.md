@@ -31,7 +31,9 @@ Con el servidor apagado, la portada enseña los datos de ejemplo de `public/js/d
 ## Panel de admin
 - Pegar una clave nueva de Riot: se prueba, se guarda en `.env` y se usa al momento sin reiniciar. Con claves de desarrollo
   muestra una cuenta atrás de 24 h desde que la pegas (en naranja cuando quedan menos de 2 h).
-- Añadir, editar y borrar jugadores con su Riot ID (`Nombre#TAG`). Si se cambia por otra cuenta, se quitan sus partidas de Riot.
+- Añadir, editar y borrar jugadores con su Riot ID (`Nombre#TAG`). Si se cambia por otra cuenta,
+  el jugador conserva su historial, PRZPOINTS, SERF SHELLS y enlaces: la cuenta nueva cuenta desde el momento del cambio y la
+  anterior hasta entonces (si aún no tenía partidas de Riot, la nueva cuenta desde el inicio del reto).
 - A cada jugador se le puede poner un nombre propio (sale en toda la web en vez del de su Riot ID) y su canal de Twitch.
 - Directos de Twitch: pega el Client ID y el Client Secret de una app de [dev.twitch.tv](https://dev.twitch.tv/console/apps)
   (o ponlos en `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET`). Cada minuto se mira quién está emitiendo y en la clasificación

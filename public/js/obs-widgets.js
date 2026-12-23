@@ -62,7 +62,9 @@
   }
 
   function load() {
-    getJSON("api/torneo").then(tipo === "rango" ? renderRango : renderRanking)
+    // Con clave se vuelve a preguntar de quién es: el admin puede haberle cambiado la cuenta de Riot
+    var quien = KEY ? getJSON("api/serf/obs?k=" + encodeURIComponent(KEY)).then(function (d) { riotId = d.riotId; }, function () {}) : Promise.resolve();
+    quien.then(function () { return getJSON("api/torneo"); }).then(tipo === "rango" ? renderRango : renderRanking)
       .catch(function () { if (!box._html) message("Conectando con el torneo…"); });
   }
 
