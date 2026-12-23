@@ -17,7 +17,7 @@ const { pipeline } = require("node:stream/promises");
 
 const PUBLICADOS = ["2026-12-22"]; // quítalo de aquí si la portada pasa a llevarlo desde YouTube
 const GUARDAR = 2;
-const MAX_BYTES = 120e6;
+const MAX_BYTES = 145e6;
 const RESERVA = 60e6;
 const TOLERANCIA_S = 300;
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
