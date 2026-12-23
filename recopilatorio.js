@@ -75,7 +75,11 @@ module.exports = function createRecopilatorio({ dataDir, send }) {
       // Antes de recibirlo se hace sitio, dejando los GUARDAR - 1 más nuevos
       lista().filter(v => v.dia !== d.dia).slice(GUARDAR - 1).forEach(v => borrar(v.dia));
       const disco = fs.statfsSync(DIR);
-      if (disco.bavail * disco.bsize < d.bytes + RESERVA) throw fallo(507, "No queda sitio en el volumen para el vídeo");
+      const falta = d.bytes + RESERVA - disco.bavail * disco.bsize;
+      // Si es una versión nueva de un día ya subido y no caben las dos, la vieja deja su sitio
+      const vieja = lista().find(v => v.dia === d.dia);
+      if (falta > (vieja ? vieja.bytes : 0)) throw fallo(507, "No queda sitio en el volumen para el vídeo");
+      if (falta > 0) borrar(d.dia);
 
       const hash = crypto.createHash("sha256");
       let bytes = 0;
