@@ -984,6 +984,8 @@ body.revealed .ladder tbody tr { animation: row-in 0.6s calc(0.4s + var(--i) * 6
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .clips { padding-top: 0; }
 .resumenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 28px; margin: 28px 0 32px; }
+.resumen__aviso { padding: 10px 14px; border-left: 3px solid var(--loss); background: rgba(255, 93, 108, 0.08); color: var(--text, #e8ecf5); font-size: 0.92rem; }
+.resumen__aviso b { color: var(--loss); }
 .resumen[hidden] { display: none; }
 .resumen { display: grid; gap: 12px; width: min(100%, 860px); margin: 0 auto; }
 .clips__lead { margin-top: 12px; max-width: 64ch; color: var(--muted); font-size: 0.95rem; }
