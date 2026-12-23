@@ -69,8 +69,8 @@ Un jugador le lanza una concha a otro: le sale en OBS con un mensaje de voz opci
 
 ## Clips de DownQClipper
 El bot de Twitch **DownQClipper** (carpeta `../DownQClipper`) clipea el directo de un jugador unos segundos después de una jugada
-que le avisa el **DownQ Client**: triple kill, quadrakill o pentakill, robo de Barón, dragón o Heraldo, ace, primera sangre
-o racha de muertes.
+que le avisa el **DownQ Client**: triple kill, quadrakill o pentakill, robo de Barón, dragón o Heraldo, ace o
+primera sangre.
 La web los enseña en el apartado «Clips» de la portada: recientes o mejores (por la puntuación del bot), con filtro por jugador.
 El vídeo no se descarga: se ve con el reproductor oficial de Twitch, que solo funciona con HTTPS (o en `localhost`).
 - **En la web** (`.env` o variables de Railway): `CLIPPER_URL=https://clipper.downqchallenge.com` y

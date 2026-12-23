@@ -537,7 +537,7 @@ body::before {
     linear-gradient(120deg, rgba(255, 226, 163, 0.7), rgba(226, 182, 92, 0.1) 35%, rgba(95, 212, 230, 0.45) 70%, rgba(255, 226, 163, 0.6)) border-box;
   box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.95), 0 0 60px -20px rgba(226, 182, 92, 0.25);
 }
-.trailer__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.trailer__frame iframe, .trailer__frame video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
 .btn {
   position: relative;
@@ -975,10 +975,16 @@ body.revealed .ladder tbody tr { animation: row-in 0.6s calc(0.4s + var(--i) * 6
   .client__features { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Jugador descalificado: al final del ranking, sin puesto */
+.ladder tr.is-dq .player { opacity: 0.55; }
+.ladder tr.is-dq .player__name { text-decoration: line-through; }
+.dq-tag { display: inline-block; padding: 5px 10px; border: 1px solid rgba(255, 93, 108, 0.5); border-radius: 6px; color: var(--loss); font: 700 0.75rem/1 var(--ui); letter-spacing: 0.12em; text-transform: uppercase; }
+
 /* Apartado «Clips» (los crea el bot DownQClipper; js/clips.js) */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .clips { padding-top: 0; }
 .resumenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 28px; margin: 28px 0 32px; }
+.resumen[hidden] { display: none; }
 .resumen { display: grid; gap: 12px; width: min(100%, 860px); margin: 0 auto; }
 .clips__lead { margin-top: 12px; max-width: 64ch; color: var(--muted); font-size: 0.95rem; }
 .clips__lead b { color: var(--gold); font-weight: 600; }

@@ -36,7 +36,10 @@
   // Orden: rango y PRZPOINTS; empate -> % victorias; luego menos partidas
   var teams = data.jugadores.map(function (p) { return Object.assign({}, p, R.simulate(p.historial || p.partidas, CFG)); });
   teams.sort(R.compare(CFG));
-  teams.forEach(function (t, i) { t.pos = i + 1; });
+  // Los descalificados van al final, sin puesto; ni podio ni líder cuentan con ellos
+  var active = teams.filter(function (t) { return !t.descalificado; });
+  active.forEach(function (t, i) { t.pos = i + 1; });
+  teams = active.concat(teams.filter(function (t) { return t.descalificado; }));
 
   // Aviso bajo el título: datos de ejemplo o hora de la última sincronización con Riot
   var note = document.querySelector(".sample-note");
@@ -68,7 +71,7 @@
   // Aviso de directo: lleva a su canal de Twitch
   function liveTag(t) {
     var tw = t.twitch;
-    if (!tw || !tw.directo) return "";
+    if (!tw || !tw.directo || t.descalificado) return "";
     var who = esc(t.nombre) + " está en directo" + (tw.espectadores ? " con " + tw.espectadores.toLocaleString("es-ES") + " espectadores" : "");
     return '<a class="live-tag" href="https://www.twitch.tv/' + encodeURIComponent(tw.canal) + '" target="_blank" rel="noopener" title="' + who + (tw.titulo ? ": " + esc(tw.titulo) : "") + '" aria-label="' + who + ' en Twitch">' +
       '<span class="live-tag__dot" aria-hidden="true"></span>En directo</a>';
@@ -79,7 +82,7 @@
   var crown = '<svg class="crown" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 20 L4 6 L11 12 L17 2 L23 12 L30 6 L32 20 Z" fill="currentColor"/></svg>';
   var places = ["1.º", "2.º", "3.º"];
   function renderPodium() {
-  document.getElementById("podium").innerHTML = teams.slice(0, 3).map(function (t, i) {
+  document.getElementById("podium").innerHTML = active.slice(0, 3).map(function (t, i) {
     return '<article class="podium__card p' + (i + 1) + '" style="--tc:' + TIER_COLOR[t.tier] + '">' +
       (i === 0 ? crown : "") +
       emblem(t, true) +
@@ -102,6 +105,11 @@
   }
   function render(list) {
     body.innerHTML = list.map(function (t, i) {
+      if (t.descalificado) {
+        return '<tr class="is-dq" style="--i:' + i + '"><td class="c-pos"><div class="pos">–</div></td>' +
+          '<td class="c-player"><div class="player">' + playerBadge(t) + '<div><div class="player__name">' + profileLink(t, esc(t.nombre)) + '</div><div class="player__tag">' + esc(subName(t)) + "</div></div></div></td>" +
+          '<td colspan="5"><span class="dq-tag">Descalificado</span></td></tr>';
+      }
       var wr = Math.round(winrate(t) * 100);
       var last = Array.from(t.ultimas).map(function (r) {
         var w = r === "V";
@@ -150,8 +158,8 @@
   // Estadísticas
   var start = new Date(data.config.inicio), end = new Date(data.config.fin);
   var totalDays = Math.round((end - start) / 86400000);
-  var leader = teams[0];
-  document.getElementById("statPlayers").textContent = teams.length;
+  var leader = active[0];
+  document.getElementById("statPlayers").textContent = active.length;
   document.getElementById("statDays").textContent = totalDays + " días";
   document.getElementById("statLeader").textContent = leader ? leader.nombre : "-";
   document.getElementById("statGames").textContent = teams.reduce(function (s, t) { return s + games(t); }, 0).toLocaleString("es-ES");
@@ -208,7 +216,7 @@
     "Victoria +" + CFG.victoria + " PRZPOINTS",
     "Derrota " + CFG.derrota + " PRZPOINTS",
     "Placements: " + CFG.placements + " primeras partidas, +" + CFG.victoriaPlacement + " por victoria y 0 por derrota",
-    teams.length + (teams.length === 1 ? " aspirante al trono" : " aspirantes al trono"),
+    active.length + (active.length === 1 ? " aspirante al trono" : " aspirantes al trono"),
     "Edición II",
     "Campeón de la edición I: giiliaras",
     "Todos empiezan en Hierro IV",

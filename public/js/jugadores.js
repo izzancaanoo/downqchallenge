@@ -125,14 +125,14 @@
 
   function loadDirectory() {
     getJSON("api/jugadores").then(function (d) {
-      $("playerList").innerHTML = d.jugadores.map(function (j) { return '<option value="' + esc(j.riotId) + '">' + esc(j.nombre) + " · " + j.puesto + ".º del torneo</option>"; }).join("");
+      $("playerList").innerHTML = d.jugadores.map(function (j) { return '<option value="' + esc(j.riotId) + '">' + esc(j.nombre) + " · " + (j.descalificado ? "descalificado" : j.puesto + ".º del torneo") + "</option>"; }).join("");
       $("dirList").innerHTML = d.jugadores.length ? d.jugadores.map(function (j) {
         var gn = j.riotId.slice(0, j.riotId.lastIndexOf("#"));
         var name = j.nombre || gn, tag = name === gn ? j.riotId.slice(j.riotId.lastIndexOf("#")) : j.riotId;
         var here = state.id && state.id.toLowerCase() === j.riotId.toLowerCase();
         return '<article class="card dir__pair' + (here ? " is-current" : "") + '" style="--tc:' + TIER_COLOR[j.tier] + '">' +
-          '<a class="dir__top dir__link" href="' + profileUrl(j.riotId) + '"' + (here ? ' aria-current="page"' : "") + '><span class="dir__pos">' + j.puesto + "</span>" + emblem(j.tier, j.division) +
-          '<div><h3>' + esc(name) + " <em>" + esc(tag) + '</em></h3><p class="dir__rank">' + esc(rankLabel(j.tier, j.division)) + " · " + j.pts + " PRZPOINTS</p></div></a>" +
+          '<a class="dir__top dir__link" href="' + profileUrl(j.riotId) + '"' + (here ? ' aria-current="page"' : "") + '><span class="dir__pos">' + (j.puesto || "–") + "</span>" + emblem(j.tier, j.division) +
+          '<div><h3>' + esc(name) + " <em>" + esc(tag) + '</em></h3><p class="dir__rank">' + (j.descalificado ? "Descalificado" : esc(rankLabel(j.tier, j.division)) + " · " + j.pts + " PRZPOINTS") + "</p></div></a>" +
           "</article>";
       }).join("") : '<p class="empty card">Todavía no hay jugadores inscritos.</p>';
       $("directory").hidden = false;
@@ -198,7 +198,7 @@
       ? '<div class="profile__tour" style="--tc:' + TIER_COLOR[t.tier] + '">' +
           emblem(t.tier, t.division, true) +
           "<div>" +
-            '<p class="profile__label">Torneo · ' + t.puesto + ".º de " + t.total + "</p>" +
+            '<p class="profile__label">Torneo · ' + (t.descalificado ? "Descalificado" : t.puesto + ".º de " + t.total) + "</p>" +
             '<p class="profile__tier">' + esc(rankLabel(t.tier, t.division)) + "</p>" +
             '<p class="profile__pts"><b>' + t.pts + "</b> PRZPOINTS</p>" +
             '<p class="profile__wl"><span class="w">' + t.v + "V</span> / <span class=\"l\">" + t.d + "D</span>" +

@@ -218,3 +218,6 @@ body.admin { min-height: 100vh; }
 .recop h3::first-letter { text-transform: uppercase; }
 .recop summary { cursor: pointer; color: var(--muted); font-size: 0.92rem; margin-top: 8px; }
 .recop ol { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 6px; }
+
+/* Jugador descalificado */
+.pair.is-dq .pair__head { opacity: 0.6; }

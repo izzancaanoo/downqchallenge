@@ -2,7 +2,8 @@
  * Recopilatorio diario: un vídeo con los mejores clips de cada día, para descargarlo desde el panel de admin.
  *
  * El vídeo lo monta cada noche ../RevisionClips/recopilatorio.py en el ordenador del admin y lo sube aquí
- * (POST /api/recopilatorios/subir), firmado con RECOPILATORIO_SECRET. Solo se descarga con la sesión de admin.
+ * (POST /api/recopilatorios/subir), firmado con RECOPILATORIO_SECRET. Solo se descarga con la sesión de admin,
+ * menos los días de PUBLICADOS, que además se ven en la portada mientras sigan guardados.
  *
  * El volumen de Railway es pequeño y en él vive también torneo.json: si se llenara, el torneo dejaría de guardarse.
  * Por eso solo se quedan los últimos GUARDAR vídeos, y no se acepta uno que deje menos de RESERVA libre.
@@ -14,6 +15,7 @@ const crypto = require("node:crypto");
 const { Transform } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 
+const PUBLICADOS = ["2026-12-22"]; // quítalo de aquí si la portada pasa a llevarlo desde YouTube
 const GUARDAR = 2;
 const MAX_BYTES = 120e6;
 const RESERVA = 60e6;
@@ -105,15 +107,21 @@ module.exports = function createRecopilatorio({ dataDir, send }) {
     }
   }
 
-  // Con Range, para que una descarga cortada se pueda reanudar
-  function descargar(req, res, dia) {
+  const publicos = () => lista().map(v => v.dia).filter(d => PUBLICADOS.includes(d));
+  function ver(req, res, dia) {
+    if (!publicos().includes(dia)) return send(res, 404, { error: "Ese vídeo no está en la web" });
+    return enviar(req, res, dia, { "Cache-Control": "public, max-age=3600" });
+  }
+  const descargar = (req, res, dia) => enviar(req, res, dia, {
+    "Cache-Control": "private, no-store", "Content-Disposition": 'attachment; filename="downqchallenge-mejores-clips-' + dia + '.mp4"'
+  });
+
+  // Con Range, para que se pueda saltar en el vídeo o reanudar una descarga cortada
+  function enviar(req, res, dia, extra) {
     let bytes;
     try { if (!DIA.test(dia)) throw 0; bytes = fs.statSync(video(dia)).size; }
     catch { return send(res, 404, { error: "Ese recopilatorio ya no está en la web" }); }
-    const cab = {
-      "Content-Type": "video/mp4", "Cache-Control": "private, no-store", "Accept-Ranges": "bytes",
-      "Content-Disposition": 'attachment; filename="downqchallenge-mejores-clips-' + dia + '.mp4"', "X-Content-Type-Options": "nosniff"
-    };
+    const cab = Object.assign({ "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "X-Content-Type-Options": "nosniff" }, extra);
     let desde = 0, hasta = bytes - 1, status = 200;
     const r = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
     if (r) {
@@ -125,8 +133,9 @@ module.exports = function createRecopilatorio({ dataDir, send }) {
     }
     cab["Content-Length"] = hasta - desde + 1;
     res.writeHead(status, cab);
+    if (req.method === "HEAD") return res.end();
     return pipeline(fs.createReadStream(video(dia), { start: desde, end: hasta }), res).catch(() => {}); // descarga cancelada
   }
 
-  return { subir, descargar, adminView: () => ({ configurado: CONFIGURADO, guardar: GUARDAR, videos: lista() }) };
+  return { subir, descargar, ver, publicos, adminView: () => ({ configurado: CONFIGURADO, guardar: GUARDAR, videos: lista() }) };
 };

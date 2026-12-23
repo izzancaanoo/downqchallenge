@@ -185,7 +185,7 @@ const recopilatorio = createRecopilatorio({ dataDir: DATA_DIR, send });
 // Lo que se enseña del directo de un jugador: null si no tiene canal
 function streamView(j) {
   if (!j.twitch) return null;
-  const l = twitch.live(j.twitch);
+  const l = j.descalificado ? null : twitch.live(j.twitch); // un descalificado no sale en directo
   return { canal: j.twitch, directo: Boolean(l), espectadores: l ? l.espectadores : 0, titulo: l ? l.titulo : "", foto: twitch.foto(j.twitch) };
 }
 
@@ -211,9 +211,10 @@ const legacyHistory = hist => {
   });
 };
 
+// Sin los descalificados: ellos no tienen puesto
 function ranked() {
   const cfg = DB.config.puntos;
-  return DB.jugadores
+  return DB.jugadores.filter(j => !j.descalificado)
     .map(j => Object.assign({ jugador: j }, Rules.simulate(history(j), cfg)))
     .sort(Rules.compare(cfg));
 }
@@ -222,6 +223,17 @@ function positions() {
   const out = {};
   ranked().forEach((t, i) => { out[t.jugador.id] = i + 1; });
   return out;
+}
+
+// Al descalificar (o readmitir) a alguien los demás cambian de puesto sin haber jugado: que no salga como ▲ o ▼
+function setDescalificado(j, si) {
+  const antes = positions();
+  j.descalificado = si;
+  const ahora = positions();
+  for (const x of DB.jugadores) {
+    if (x.posAnterior && antes[x.id] && ahora[x.id]) x.posAnterior += ahora[x.id] - antes[x.id];
+  }
+  j.posAnterior = null;
 }
 
 function splitRiotId(riotId) {
@@ -246,9 +258,11 @@ function publicView() {
       return {
         nombre: displayName(j), tag: "#" + r.tagLine, riotId: j.riotId,
         twitch: streamView(j),
-        partidas: legacyHistory(history(j)),
-        historial: history(j),
-        cambio: j.posAnterior ? j.posAnterior - pos[j.id] : 0
+        // Sin historial, las apps que aún no conocen «descalificado» lo dejan al final y no quita el puesto a nadie
+        partidas: j.descalificado ? "" : legacyHistory(history(j)),
+        historial: j.descalificado ? "" : history(j),
+        descalificado: Boolean(j.descalificado),
+        cambio: j.posAnterior && pos[j.id] ? j.posAnterior - pos[j.id] : 0
       };
     })
   };
@@ -270,11 +284,12 @@ function adminView() {
     sincronizado: DB.sincronizado,
     ultimoError: DB.ultimoError,
     config: DB.config,
-    jugadores: ranked().map((t, i) => {
+    jugadores: ranked().concat(DB.jugadores.filter(j => j.descalificado).map(j => Object.assign({ jugador: j }, Rules.simulate(history(j), cfg)))).map((t, i) => {
       const j = t.jugador;
       return {
         id: j.id,
-        puesto: i + 1,
+        puesto: j.descalificado ? null : i + 1,
+        descalificado: Boolean(j.descalificado),
         nombre: displayName(j),
         apodo: j.nombre || "",
         riotId: j.riotId,
@@ -531,7 +546,7 @@ async function doSync() {
     useAegis(j, added);
     serf.checkGames(j.id, added);
   }
-  if (nuevas) DB.jugadores.forEach(j => { j.posAnterior = before[j.id]; });
+  if (nuevas) DB.jugadores.forEach(j => { j.posAnterior = before[j.id] || null; });
   DB.sincronizado = new Date().toISOString();
   DB.ultimoError = errors.length ? errors.join(" · ") : null;
   save();
@@ -572,7 +587,7 @@ function tournamentInfo(j) {
   Rules.timeline(hist, cfg).forEach((t, i) => { deltas[sorted[i].id] = t; });
   const puesto = positions()[j.id];
   return {
-    puesto, total: DB.jugadores.length,
+    puesto: puesto || null, descalificado: Boolean(j.descalificado), total: ranked().length,
     tier: sim.tier, division: sim.division, pts: sim.pts, v: sim.v, d: sim.d, enRiesgo: sim.enRiesgo, ultimas: sim.ultimas,
     deltas, partidasTorneo: sorted.filter(m => m.origen === "riot").map(m => m.id).reverse()
   };
@@ -940,6 +955,10 @@ async function handleApi(req, res, pathname) {
     return send(res, status, body);
   }
 
+  // Mejores momentos que se ven en la portada: solo los días publicados (ver recopilatorio.js)
+  if (pathname === "/api/recopilatorios" && method === "GET") return send(res, 200, { dias: recopilatorio.publicos() });
+  if (pathname.startsWith("/api/recopilatorios/ver/") && (method === "GET" || method === "HEAD")) return recopilatorio.ver(req, res, pathname.split("/")[4]);
+
   if (pathname === "/api/recopilatorios/subir" && method === "POST") return recopilatorio.subir(req, res);
 
   if (pathname === "/api/cliente" && method === "GET") {
@@ -958,9 +977,9 @@ async function handleApi(req, res, pathname) {
     const cfg = DB.config.puntos;
     const list = DB.jugadores.map(j => {
       const sim = Rules.simulate(history(j), cfg);
-      return { riotId: j.riotId, nombre: displayName(j), puesto: pos[j.id], tier: sim.tier, division: sim.division, pts: sim.pts };
+      return { riotId: j.riotId, nombre: displayName(j), puesto: pos[j.id] || null, descalificado: Boolean(j.descalificado), tier: sim.tier, division: sim.division, pts: sim.pts };
     });
-    list.sort((a, b) => a.puesto - b.puesto);
+    list.sort((a, b) => (a.puesto || Infinity) - (b.puesto || Infinity) || a.nombre.localeCompare(b.nombre, "es"));
     return send(res, 200, { jugadores: list });
   }
 
@@ -1115,6 +1134,13 @@ async function handleApi(req, res, pathname) {
       DB.jugadores = DB.jugadores.filter(x => x.id !== id);
       serf.sync();
       save();
+      return send(res, 200, { estado: adminView() });
+    }
+    if (parts[2] === "descalificado" && parts.length === 3 && method === "PUT") {
+      const j = findPlayer(id);
+      const body = await readBody(req);
+      if (typeof body.descalificado !== "boolean") throw badRequest("Indica si está descalificado");
+      if (Boolean(j.descalificado) !== body.descalificado) { setDescalificado(j, body.descalificado); save(); }
       return send(res, 200, { estado: adminView() });
     }
     if (parts[2] === "partidas" && parts.length === 3 && method === "POST") {

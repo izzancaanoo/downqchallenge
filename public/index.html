@@ -324,6 +324,13 @@
       </div>
       <!-- Mejores momentos: un <figure class="resumen"> por día, el más reciente primero -->
       <div class="resumenes">
+        <!-- El vídeo está en el volumen de la web (recopilatorio.js): solo se enseña si sigue guardado -->
+        <figure class="resumen" data-recop="2026-12-22" hidden>
+          <figcaption class="trailer__label">Mejores momentos · Día 2</figcaption>
+          <div class="trailer__frame">
+            <video controls playsinline preload="none" poster="img/resumen-dia-2.jpg" src="api/recopilatorios/ver/2026-12-22" aria-label="Mejores momentos del DownQChallenge, día 2"></video>
+          </div>
+        </figure>
         <figure class="resumen">
           <figcaption class="trailer__label">Mejores momentos · Día 1</figcaption>
           <div class="trailer__frame">
@@ -331,7 +338,7 @@
           </div>
         </figure>
       </div>
-      <p class="clips__lead">Los clips los saca solo <b>DownQClipper</b>, nuestro bot de Twitch. Con el <b>DownQ Client</b> abierto, clipea el directo del jugador unos segundos después de cada triple kill, quadrakill o pentakill, robo de Barón, dragón o Heraldo, ace, primera sangre o racha de muertes.</p>
+      <p class="clips__lead">Los clips los saca solo <b>DownQClipper</b>, nuestro bot de Twitch. Con el <b>DownQ Client</b> abierto, clipea el directo del jugador unos segundos después de cada triple kill, quadrakill o pentakill, robo de Barón, dragón o Heraldo, ace o primera sangre.</p>
       <div class="clips__grid" id="clipsGrid"></div>
       <div class="clips__more"><button type="button" class="btn btn--ghost btn--sm" id="clipsMore" hidden>Ver más clips</button></div>
       <p class="clips__empty" id="clipsEmpty" hidden>Todavía no hay clips. Aquí irán las mejores jugadas (y los peores fails) del torneo.</p>

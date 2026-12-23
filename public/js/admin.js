@@ -280,13 +280,13 @@
         "</li>";
     }).join("");
 
-    return '<article class="card pair" data-id="' + esc(p.id) + '" style="--tc:' + (TIER_COLOR[p.tier] || "#e2b65c") + '">' +
+    return '<article class="card pair' + (p.descalificado ? " is-dq" : "") + '" data-id="' + esc(p.id) + '" style="--tc:' + (TIER_COLOR[p.tier] || "#e2b65c") + '">' +
       '<header class="pair__head">' +
-        '<span class="pair__pos">' + p.puesto + "</span>" +
+        '<span class="pair__pos">' + (p.puesto || "–") + "</span>" +
         "<div>" +
           '<h3 class="pair__name">' + esc(p.nombre) + (p.apodo ? ' <small class="pair__riot">' + esc(p.riotId) + "</small>" : "") + "</h3>" +
           '<p class="pair__stats"><b>' + esc(p.rango) + "</b> · " + p.pts + " PRZPOINTS · " + p.v + "V / " + p.d + "D" +
-          (p.enRiesgo ? ' <span class="risk">Riesgo de bajar</span>' : "") + "</p>" +
+          (p.descalificado ? ' <span class="risk">Descalificado</span>' : p.enRiesgo ? ' <span class="risk">Riesgo de bajar</span>' : "") + "</p>" +
         "</div>" +
       "</header>" +
       '<form class="pair__form" data-act="save">' +
@@ -295,6 +295,7 @@
         '<label class="field"><span>Canal de Twitch' + twitchBadge(p) + clipperBadge(p) + '</span><input name="twitch" spellcheck="false" autocomplete="off" placeholder="Sin canal" value="' + esc(p.twitch ? p.twitch.canal : "") + '"></label>' +
         '<div class="pair-form__actions">' +
           '<button class="btn btn--ghost btn--sm" type="submit">Guardar cambios</button>' +
+          '<button class="btn ' + (p.descalificado ? "btn--ghost" : "btn--danger") + ' btn--sm" type="button" data-act="toggle-dq">' + (p.descalificado ? "Readmitir" : "Descalificar") + "</button>" +
           '<button class="btn btn--danger btn--sm" type="button" data-act="del-player">Borrar jugador</button>' +
           '<p class="form-msg" role="alert"></p>' +
         "</div>" +
@@ -392,6 +393,10 @@
     if (btn.dataset.act === "del-player") {
       if (!confirm("¿Borrar a " + p.nombre + " (" + p.riotId + ") con todas sus partidas, sus SERF SHELLS y sus enlaces? No se puede deshacer.")) return;
       req = api("DELETE", base).then(function (r) { afterSave(r, "Jugador borrado"); });
+    } else if (btn.dataset.act === "toggle-dq") {
+      var dq = !p.descalificado;
+      if (dq && !confirm("¿Descalificar a " + p.nombre + "? Saldrá como descalificado en el ranking, sin puesto y sin el aviso de directo. Sus partidas se guardan y puedes readmitirlo cuando quieras.")) return;
+      req = api("PUT", base + "/descalificado", { descalificado: dq }).then(function (r) { afterSave(r, p.nombre + (dq ? " descalificado" : " vuelve al torneo")); });
     } else if (btn.dataset.act === "add-game") {
       var win = btn.dataset.win === "1";
       req = api("POST", base + "/partidas", { win: win }).then(function (r) { afterSave(r, (win ? "Victoria" : "Derrota") + " añadida a " + p.nombre); });

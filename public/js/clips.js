@@ -102,3 +102,12 @@
   load();
   setInterval(function () { if (!document.hidden) load(); }, CADA_MS);
 })();
+
+/* Resúmenes de la portada que se sirven desde la propia web: se enseñan solo si el vídeo sigue guardado */
+(function () {
+  var figs = document.querySelectorAll("[data-recop]");
+  if (!figs.length) return;
+  fetch("api/recopilatorios").then(function (r) { return r.ok ? r.json() : { dias: [] }; }).then(function (d) {
+    figs.forEach(function (f) { f.hidden = d.dias.indexOf(f.getAttribute("data-recop")) === -1; });
+  }).catch(function () {});
+})();

@@ -26,7 +26,7 @@
 
   function standings(data) {
     var cfg = R.config(data.config.puntos);
-    var list = data.jugadores.map(function (p) { return Object.assign({}, p, R.simulate(p.historial || p.partidas, cfg)); });
+    var list = data.jugadores.filter(function (p) { return !p.descalificado; }).map(function (p) { return Object.assign({}, p, R.simulate(p.historial || p.partidas, cfg)); });
     list.sort(R.compare(cfg));
     list.forEach(function (t, i) { t.pos = i + 1; });
     return { list: list, cfg: cfg };
@@ -35,7 +35,7 @@
 
   function renderRango(data) {
     var s = standings(data), t = s.list.filter(isMe)[0];
-    if (!t) { message("Este jugador ya no está en el torneo."); return; }
+    if (!t) { message(data.jugadores.some(function (p) { return p.descalificado && isMe(p); }) ? "Descalificado" : "Este jugador ya no está en el torneo."); return; }
     var games = t.v + t.d, wr = games ? Math.round(t.v / games * 100) : 0;
     var fill = t.division ? Math.min(100, t.pts / s.cfg.porDivision * 100) : 100;
     show('<section class="panel card" style="--tc:' + TIER_COLOR[t.tier] + '">' + emblem(t) +
