@@ -46,6 +46,9 @@ const RIOT_BASE = (process.env.RIOT_API_URL || "https://" + RIOT_REGION + ".api.
 const RIOT_PLATFORM = (process.env.RIOT_PLATFORM || "euw1").trim(); // euw1, eun1, na1, kr…
 const RIOT_PLATFORM_BASE = (process.env.RIOT_API_URL || "https://" + RIOT_PLATFORM + ".api.riotgames.com").replace(/\/+$/, "");
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+// Ranking en pausa: no se buscan partidas en Riot, así que nadie suma ni pierde PRZPOINTS. No se borra nada.
+// Al volver a ponerlo a false, la primera búsqueda recoge también las jugadas durante la pausa (hasta la fecha de fin).
+const RANKING_PAUSADO = true;
 const SYNC_MINUTES = Math.max(2, Number(process.env.SYNC_MINUTES) || 10);
 const DATA_FILE = path.join(DATA_DIR, "torneo.json");
 
@@ -532,6 +535,7 @@ async function scanAccount(puuid, desde, hasta, known, found) {
 }
 
 async function doSync() {
+  if (RANKING_PAUSADO) return { nuevas: 0, mensaje: "El ranking está en pausa: no se buscan partidas." };
   if (!RIOT_KEY) throw new Error("No hay clave de Riot");
   await adoptKey();
   const epoch = idsEpoch;
