@@ -234,27 +234,10 @@
     <dl class="stats">
       <div><dt>Jugadores</dt><dd id="statPlayers">0</dd></div>
       <div><dt>Duración</dt><dd id="statDays">0 días</dd></div>
-      <div><dt>Líder actual</dt><dd id="statLeader">-</dd></div>
+      <div><dt id="statLeaderLabel">Líder actual</dt><dd id="statLeader">-</dd></div>
       <div><dt>Partidas jugadas</dt><dd id="statGames">0</dd></div>
     </dl>
   </div>
-
-  <section class="wrap legacy" aria-labelledby="legacyTitle">
-    <a class="legacy__card" href="https://www.twitch.tv/giiliaras" target="_blank" rel="noopener" aria-describedby="legacyNote">
-      <span class="legacy__photo">
-        <img src="img/campeon-giiliaras.png" alt="Foto de perfil de giiliaras" width="96" height="96" loading="lazy">
-        <svg class="legacy__crown" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 20 L4 6 L11 12 L17 2 L23 12 L30 6 L32 20 Z" fill="currentColor"/></svg>
-      </span>
-      <span class="legacy__text">
-        <span class="eyebrow" id="legacyTitle">Campeón de la edición anterior</span>
-        <span class="legacy__name">giiliaras</span>
-        <span class="legacy__meta">Ganador del <b>DownQChallenge</b> · Edición I · torneo de solos</span>
-      </span>
-      <span class="legacy__cta" id="legacyNote">Ver su canal de Twitch
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </span>
-    </a>
-  </section>
 
   <section class="wrap shells" aria-labelledby="shellsTitle">
     <a class="shells__card" href="serf-shells.html">
@@ -271,7 +254,7 @@
     <div class="wrap">
       <div class="section__head">
         <div>
-          <p class="eyebrow">Clasificación en directo</p>
+          <p class="eyebrow" id="rankingEyebrow">Clasificación en directo</p>
           <h2 id="rankingTitle">Ranking de jugadores</h2>
         </div>
         <label class="search" for="searchInput">

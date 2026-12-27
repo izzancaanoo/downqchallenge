@@ -3,6 +3,9 @@
  * se usan los datos de ejemplo de js/data.js. */
 (function () {
   var R = window.DDQRules;
+  // Da el torneo por finalizado en la portada aunque no haya llegado la fecha de fin del panel de admin.
+  // Para una edición nueva, ponlo a false: vuelve a mandar la fecha.
+  var FINALIZADO = true;
 
   function getJSON(url) {
     return fetch(url, { cache: "no-store" }).then(function (r) {
@@ -157,6 +160,7 @@
 
   // Estadísticas
   var start = new Date(data.config.inicio), end = new Date(data.config.fin);
+  function isDone() { return FINALIZADO || new Date() >= end; }
   var totalDays = Math.round((end - start) / 86400000);
   var leader = active[0];
   document.getElementById("statPlayers").textContent = active.length;
@@ -188,15 +192,15 @@
   function update() {
     var now = new Date();
     var target, state;
-    if (now < start) { target = start; state = "soon"; }
-    else if (now < end) { target = end; state = "live"; }
-    else { target = now; state = "done"; }
+    if (isDone()) { target = now; state = "done"; }
+    else if (now < start) { target = start; state = "soon"; }
+    else { target = end; state = "live"; }
     var diff = Math.max(0, target - now);
     setUnit("d", Math.floor(diff / 86400000));
     setUnit("h", Math.floor(diff / 3600000) % 24);
     setUnit("m", Math.floor(diff / 60000) % 60);
     setUnit("s", Math.floor(diff / 1000) % 60);
-    label.textContent = state === "soon" ? "El reto empieza en" : state === "live" ? "El reto termina en" : "El reto ha terminado";
+    label.textContent = state === "soon" ? "El reto empieza en" : state === "live" ? "El reto termina en" : "El torneo ha finalizado";
     pill.className = "status-pill" + (state === "live" ? " is-live" : state === "done" ? " is-done" : "");
     pill.lastElementChild.textContent = state === "soon" ? "Próximamente" : state === "live" ? "En curso" : "Finalizado";
     var pct = state === "soon" ? 0 : state === "done" ? 100 : ((now - start) / (end - start)) * 100;
@@ -205,6 +209,15 @@
   update();
   setInterval(update, 1000);
 
+  // Textos de la portada con el torneo ya finalizado
+  if (isDone()) {
+    document.getElementById("heroLead").textContent = "El torneo ya ha finalizado. Cada jugador ha subido por su cuenta con sus clasificatorias, empezando desde Hierro IV. Aquí tienes la clasificación y los mejores momentos.";
+    document.getElementById("rankingEyebrow").textContent = "Clasificación final";
+    document.getElementById("statLeaderLabel").textContent = "Primer puesto";
+    if (new Date() < end) document.getElementById("clockDates").hidden = true; // la fecha de fin prevista ya no vale
+    if (live && teams.length) note.textContent = "El torneo ya ha finalizado." + (when ? " Última actualización: " + when + "." : "");
+  }
+
   // Escalonado de entrada del hero
   document.querySelectorAll(".hero__stage > *").forEach(function (el, i) { el.style.setProperty("--d", i); });
 
@@ -212,13 +225,12 @@
   var dayFmt = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone: "Europe/Madrid" });
   var items = [
     "Torneo de solos",
-    "Del " + dayFmt.format(start) + " al " + dayFmt.format(end),
+    isDone() ? "El torneo ha finalizado" : "Del " + dayFmt.format(start) + " al " + dayFmt.format(end),
     "Victoria +" + CFG.victoria + " PRZPOINTS",
     "Derrota " + CFG.derrota + " PRZPOINTS",
     "Placements: " + CFG.placements + " primeras partidas, +" + CFG.victoriaPlacement + " por victoria y 0 por derrota",
     active.length + (active.length === 1 ? " aspirante al trono" : " aspirantes al trono"),
     "Edición II",
-    "Campeón de la edición I: giiliaras",
     "Todos empiezan en Hierro IV",
     "Cada uno a lo suyo · Sin smurfs"
   ];
